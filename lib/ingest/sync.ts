@@ -115,7 +115,7 @@ export async function runDriveSync(opts: {
         const cur = rows<{ drive_file_id: string | null; drive_modified_time: string | null }>(await db.execute(sql`
           SELECT d.drive_file_id, v.drive_modified_time
           FROM "cat".documents d LEFT JOIN "cat".document_versions v ON v.id = d.current_version_id
-          WHERE d.landscape_slug = ${f.slug} AND d.doc_type = 'profile'`))[0];
+          WHERE d.landscape_slug = ${f.slug} AND d.doc_type = 'profile' AND d.source = 'drive'`))[0];
         if (cur && cur.drive_file_id === f.file.id && cur.drive_modified_time
           && new Date(cur.drive_modified_time).getTime() === new Date(f.file.modifiedTime).getTime()) continue;
         log(`factsheet ${cur ? "changed" : "new"}: ${name} (${f.file.name})`);
@@ -139,6 +139,11 @@ export async function runDriveSync(opts: {
           }
           cur ? changed++ : added++;
           summary.newVersions.push({ landscape: name, title: `${name} landscape factsheet`, label: `v${res.versionNo}`, summaryMd: res.diff?.summaryMd ?? null });
+          // A factsheet loaded earlier by hand is never taken over by the Drive copy; flag it for removal.
+          const manual = rows<{ n: number }>(await db.execute(sql`
+            SELECT count(*)::int AS n FROM "cat".documents
+            WHERE landscape_slug = ${f.slug} AND doc_type = 'profile' AND source = 'manual'`))[0]?.n ?? 0;
+          if (manual) summary.problems.push(`${name}: a factsheet loaded by hand is still in the library next to the Drive one; remove it in Admin → Documents`);
         } catch (e) {
           summary.problems.push(`${name} factsheet not loaded: ${(e as Error).message.slice(0, 200)}`);
         }

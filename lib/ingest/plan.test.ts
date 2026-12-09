@@ -63,10 +63,35 @@ test("only files directly in 'Landscape factsheets - final' are factsheets", () 
 });
 
 test("a file holding another landscape's factsheet is refused", () => {
-  assert.throws(
-    () => checkFactsheetLandscape("ahwa", "LANDSCAPE FACT SHEET Khasi (Khatarshnong Laitkroh) Landscape 40 villages of Khatarshnong Laitkroh Block"),
-    WrongLandscapeError,
+  const khasiHead = ["LANDSCAPE FACT SHEET Khasi (Khatarshnong Laitkroh) Landscape 40 villages of Khatarshnong Laitkroh Block, East Khasi Hills, Meghalaya"];
+  const khasiBody = khasiHead[0] + " The Khatarshnong Laitkroh block lies on the Meghalaya Plateau. Khasi food systems ...";
+  // The Ahwa file that held Khasi's factsheet: no "Ahwa" in its title.
+  assert.throws(() => checkFactsheetLandscape("ahwa", khasiHead, khasiBody), WrongLandscapeError);
+  assert.doesNotThrow(() => checkFactsheetLandscape("khatarshnong-laitkroh", khasiHead, khasiBody));
+  assert.doesNotThrow(() =>
+    checkFactsheetLandscape("patratu", ["PATRATU LANDSCAPE", "Patratu Block, Ramgarh District, Jharkhand"], "PATRATU LANDSCAPE Patratu Block, Ramgarh District, Jharkhand. Patratu ..."),
   );
-  assert.doesNotThrow(() => checkFactsheetLandscape("patratu", "PATRATU LANDSCAPE Patratu Block, Ramgarh District, Jharkhand"));
-  assert.doesNotThrow(() => checkFactsheetLandscape("khatarshnong-laitkroh", "LANDSCAPE FACT SHEET Khasi (Khatarshnong Laitkroh) Landscape"));
+});
+
+test("the landscape name must be a whole word in the title", () => {
+  // "Mau" inside another word ("Mauritius") is not Mau.
+  assert.throws(() => checkFactsheetLandscape("mau", ["Mauritius notes"], "Mauritius notes, Chitrakoot, Uttar Pradesh"), WrongLandscapeError);
+  assert.doesNotThrow(() => checkFactsheetLandscape("mau", ["MAU LANDSCAPE", "Mau Block, Chitrakoot District, Uttar Pradesh"], "Mau Block, Chitrakoot District, Uttar Pradesh. Mau ..."));
+});
+
+test("the district or state must appear", () => {
+  assert.throws(() => checkFactsheetLandscape("patratu", ["PATRATU LANDSCAPE"], "PATRATU LANDSCAPE. Patratu has hills."), WrongLandscapeError);
+});
+
+test("another landscape named more often is refused", () => {
+  const body = "RAJNAGAR LANDSCAPE Rajnagar Block, Chhatarpur District, Madhya Pradesh. " + "Mau Mau Mau Mau Chitrakoot ".repeat(3);
+  assert.throws(() => checkFactsheetLandscape("rajnagar", ["RAJNAGAR LANDSCAPE"], body), WrongLandscapeError);
+});
+
+test("'Vemaplli' maps to Vempalli by file name; the content must still name Vempalli", () => {
+  assert.equal(factsheetSlug("Vemaplli Factsheet.docx"), "vempalli");
+  assert.doesNotThrow(() =>
+    checkFactsheetLandscape("vempalli", ["VEMPALLI LANDSCAPE", "Vempalli block, YSR Kadapa district, Andhra Pradesh"], "Vempalli block, YSR Kadapa district, Andhra Pradesh. Vempalli ..."),
+  );
+  assert.throws(() => checkFactsheetLandscape("vempalli", ["Vemaplli landscape"], "Vemaplli, Kadapa"), WrongLandscapeError);
 });

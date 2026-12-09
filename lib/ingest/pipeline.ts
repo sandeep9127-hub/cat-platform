@@ -137,12 +137,14 @@ export async function ingestDocumentVersion(input: IngestInput): Promise<IngestR
   // version is removed. Lookup order: same Drive file, else the landscape's
   // existing synced document of this type.
   // Manual documents (no Drive file) continue the document with the same title.
-  // A landscape has one factsheet ("profile"), whether it came from Drive or by hand.
+  // A landscape's factsheet ("profile") continues the existing factsheet of the
+  // SAME source only (a manual load never takes over a Drive-synced document,
+  // nor the reverse), preferring the same Drive file.
   const existing = rows<{ id: string; landscape_slug: string | null }>(
     await db.execute(input.docType === "profile" && input.landscapeSlug ? sql`
       SELECT id, landscape_slug FROM "cat".documents
-      WHERE landscape_slug = ${input.landscapeSlug} AND doc_type = 'profile'
-      ORDER BY updated_at DESC
+      WHERE landscape_slug = ${input.landscapeSlug} AND doc_type = 'profile' AND source = ${drive ? "drive" : "manual"}
+      ORDER BY ${drive ? sql`(drive_file_id = ${drive.fileId}) DESC,` : sql``} updated_at DESC
       LIMIT 1` : drive ? sql`
       SELECT id, landscape_slug FROM "cat".documents
       WHERE source = 'drive' AND landscape_slug IS NOT DISTINCT FROM ${input.landscapeSlug} AND doc_type = ${input.docType}
@@ -159,8 +161,10 @@ export async function ingestDocumentVersion(input: IngestInput): Promise<IngestR
     ? rows<{ id: string }>(
         await db.execute(sql`
           UPDATE "cat".documents
-          SET title = ${input.title}, drive_file_id = ${drive?.fileId ?? null}, drive_path = ${drive?.path ?? null},
-              source = ${drive ? "drive" : "manual"}, updated_at = now()
+          SET title = ${input.title},
+              drive_file_id = COALESCE(${drive?.fileId ?? null}::text, drive_file_id),
+              drive_path = COALESCE(${drive?.path ?? null}::text, drive_path),
+              updated_at = now()
           WHERE id = ${existing.id}
           RETURNING id`),
       )[0]

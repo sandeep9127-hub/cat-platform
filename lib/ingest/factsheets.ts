@@ -24,8 +24,9 @@ export async function ingestFactsheet(opts: {
   const p = LANDSCAPES[opts.slug];
   if (!p) throw new Error(`Unknown landscape ${opts.slug}`);
   const parsed = await parseDocx(opts.bytes);
-  const text = parsed.blocks.map((b) => (b.kind === "table" ? b.rows.flat().join(" ") : b.text)).join(" ");
-  checkFactsheetLandscape(opts.slug, text);
+  const blockText = parsed.blocks.map((b) => (b.kind === "table" ? b.rows.flat().join(" ") : b.text));
+  const text = blockText.join(" ");
+  checkFactsheetLandscape(opts.slug, blockText.slice(0, 3), text);
   const d = new Date(opts.modifiedTime);
   const label = `Factsheet, ${d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}`;
   return ingestDocumentVersion({

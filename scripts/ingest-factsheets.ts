@@ -38,8 +38,9 @@ const DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.doc
     try {
       if (dryRun) {
         const parsed = await parseDocx(bytes);
-        const text = parsed.blocks.map((b) => (b.kind === "table" ? b.rows.flat().join(" ") : b.text)).join(" ");
-        checkFactsheetLandscape(slug, text);
+        const blockText = parsed.blocks.map((b) => (b.kind === "table" ? b.rows.flat().join(" ") : b.text));
+        const text = blockText.join(" ");
+        checkFactsheetLandscape(slug, blockText.slice(0, 3), text);
         console.log(`✓ ${n} → ${slug}: ${parsed.blocks.length} blocks (dry run, nothing saved)`);
         continue;
       }
