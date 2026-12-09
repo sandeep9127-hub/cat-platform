@@ -373,7 +373,8 @@ function drawExhibitHeader(ctx: Ctx, exhibitNumber: string, eyebrow: string, tit
 // ─── INR formatting ──────────────────────────────────────────────────────
 function inrShort(n: number): string {
   if (!n || !isFinite(n)) return "-";
-  if (n >= 1e7) return `INR ${(n / 1e7).toFixed(n >= 1e8 ? 0 : 2)} cr`;
+  // Two decimals, as on the Hub's pages (Rs 88.33 crore), so the brief and the site agree.
+  if (n >= 1e7) return `INR ${(n / 1e7).toFixed(2)} cr`;
   if (n >= 1e5) return `INR ${(n / 1e5).toFixed(2)} lakh`;
   return `INR ${n.toLocaleString("en-IN")}`;
 }
@@ -588,16 +589,18 @@ function drawInterventions(ctx: Ctx, p: LandscapeProfile, ins: LandscapeInsights
 
   const pkgs = ins.byPackage.filter((x) => x.total > 0);
   const cats = ins.byCategory.filter((x) => x.total > 0);
+  const themed = pkgs.some((x) => /^Thematic Investment/i.test(x.package));
+  const unit = themed ? "thematic investment" : "delivery package";
   drawBody(
     ctx,
-    `The plan organises ${ins.totals.lineCount} costed interventions into ${pkgs.length} delivery package${pkgs.length === 1 ? "" : "s"} across ${cats.length} intervention categor${cats.length === 1 ? "y" : "ies"}. Each package below is sized by its share of the total programme.`,
+    `The plan organises ${ins.totals.lineCount} costed interventions into ${pkgs.length} ${unit}${pkgs.length === 1 ? "" : "s"} across ${cats.length} intervention categor${cats.length === 1 ? "y" : "ies"}. Each ${themed ? "one" : "package"} below is sized by its share of the total programme.`,
     { size: 10.5, lineHeight: 15.5, color: C.inkSoft, maxW: CONTENT_W * 0.9 }
   );
   ctx.y -= 12;
   hairline(ctx);
 
   // Delivery packages as horizontal share bars.
-  ctx.page.drawText("DELIVERY PACKAGES BY SHARE OF PLAN", { x: M.left, y: ctx.y - 8, size: 8, font: ctx.sansBold, color: C.amber });
+  ctx.page.drawText(themed ? "THEMATIC INVESTMENTS BY SHARE OF PLAN" : "DELIVERY PACKAGES BY SHARE OF PLAN", { x: M.left, y: ctx.y - 8, size: 8, font: ctx.sansBold, color: C.amber });
   ctx.y -= 22;
   const maxPkg = Math.max(...pkgs.map((x) => x.total), 1);
   const labelColW = 168;
@@ -605,7 +608,7 @@ function drawInterventions(ctx: Ctx, p: LandscapeProfile, ins: LandscapeInsights
   const barX = M.left + labelColW;
   pkgs.slice(0, 10).forEach((pk) => {
     ensure(ctx, 22);
-    const name = truncateToWidth(pk.package, ctx.sans, 9.5, labelColW - 8);
+    const name = truncateToWidth(pk.package.replace(/^Thematic Investment\s*(\d+):\s*/i, "TI$1 "), ctx.sans, 9.5, labelColW - 8);
     ctx.page.drawText(name, { x: M.left, y: ctx.y - 10, size: 9.5, font: ctx.sans, color: C.ink });
     const w = (pk.total / maxPkg) * maxBarW;
     ctx.page.drawRectangle({ x: barX, y: ctx.y - 11, width: maxBarW, height: 5, color: C.tealSoft });
@@ -632,7 +635,9 @@ function drawInterventions(ctx: Ctx, p: LandscapeProfile, ins: LandscapeInsights
 }
 
 // ─── FINANCE ─────────────────────────────────────────────────────────────
-function drawCosting(ctx: Ctx, p: LandscapeProfile, budget: BudgetSummary, exhibit: string) {
+function drawCosting(ctx: Ctx, p: LandscapeProfile, budget: BudgetSummary, exhibit: string, phase1?: BriefPhase1) {
+  const m = phase1?.metric;
+  const p1Cost = m?.["1"] ?? null;
   sectionBreak(ctx, "Costing", 250);
   drawExhibitHeader(ctx, exhibit, "The money", "Costing the plan");
 
@@ -672,11 +677,13 @@ function drawCosting(ctx: Ctx, p: LandscapeProfile, budget: BudgetSummary, exhib
       value: inrShort(budget.communityInr),
       sub: `${pctStr(budget.communityInr, budget.totalCostInr)} of plan`,
     },
-    {
-      label: "INNOVATIVE FINANCE",
-      value: inrShort(budget.returnableGrantInr + budget.outcomeFinanceInr),
-      sub: "Returnable + outcome",
-    },
+    m && p1Cost
+      ? { label: "PHASE 1", value: inrShort(p1Cost), sub: `${pctStr(p1Cost, budget.totalCostInr)} of plan` }
+      : {
+          label: "INNOVATIVE FINANCE",
+          value: inrShort(budget.returnableGrantInr + budget.outcomeFinanceInr),
+          sub: "Returnable + outcome",
+        },
   ];
   const tileY = ctx.y;
   ctx.page.drawRectangle({ x: M.left, y: tileY, width: CONTENT_W, height: 0.6, color: C.hairline });
@@ -707,8 +714,8 @@ function drawCosting(ctx: Ctx, p: LandscapeProfile, budget: BudgetSummary, exhib
   ctx.page.drawRectangle({ x: M.left, y: tileY - 58, width: CONTENT_W, height: 0.4, color: C.hairline });
   ctx.y = tileY - 72;
 
-  // FUNDING MIX with horizontal bars
-  ctx.page.drawText("FUNDING MIX", {
+  // FUNDING MIX with horizontal bars (Phase 1 financing when the Hub's Phase 1 figures are given)
+  ctx.page.drawText(m && p1Cost ? "PHASE 1 FINANCING" : "FUNDING MIX", {
     x: M.left,
     y: ctx.y - 8,
     size: 8,
@@ -717,14 +724,23 @@ function drawCosting(ctx: Ctx, p: LandscapeProfile, budget: BudgetSummary, exhib
   });
   ctx.y -= 20;
 
-  const sources = [
-    { label: "Government", value: budget.govtInr },
-    { label: "Community", value: budget.communityInr },
-    { label: "Grants", value: budget.grantsInr },
-    { label: "Returnable grant", value: budget.returnableGrantInr },
-    { label: "Outcome-based finance", value: budget.outcomeFinanceInr },
-    { label: "Debt", value: budget.debtInr },
-  ].filter((s) => s.value > 0);
+  const share = (sn: string) => (m && p1Cost && m[sn] != null ? (Number(m[sn]) / 100) * p1Cost : 0);
+  const sources = (m && p1Cost
+    ? [
+        { label: "Government convergence", value: share("3"), pct: m["3"] },
+        { label: "Community contribution", value: share("4"), pct: m["4"] },
+        { label: "Debt", value: share("5"), pct: m["5"] },
+        { label: "Net grant + returnable", value: share("6"), pct: m["6"] },
+      ] as { label: string; value: number; pct?: number | null }[]
+    : [
+        { label: "Government", value: budget.govtInr },
+        { label: "Community", value: budget.communityInr },
+        { label: "Grants", value: budget.grantsInr },
+        { label: "Returnable grant", value: budget.returnableGrantInr },
+        { label: "Outcome-based finance", value: budget.outcomeFinanceInr },
+        { label: "Debt", value: budget.debtInr },
+      ]
+  ).filter((s) => s.value > 0);
   const sumSources = sources.reduce((acc, s) => acc + s.value, 0);
   const maxBarW = CONTENT_W * 0.42;
   const labelColW = 140;
@@ -760,7 +776,8 @@ function drawCosting(ctx: Ctx, p: LandscapeProfile, budget: BudgetSummary, exhib
       color: C.teal,
     });
     // Pct
-    const pctText = pctStr(s.value, sumSources);
+    // Phase 1 shares as the sheet gives them (one decimal, like the dashboard).
+    const pctText = "pct" in s && s.pct != null ? `${Number(s.pct).toFixed(1)}%` : pctStr(s.value, sumSources);
     ctx.page.drawText(pctText, {
       x: valueColX,
       y: ctx.y - 11,
@@ -781,6 +798,10 @@ function drawCosting(ctx: Ctx, p: LandscapeProfile, budget: BudgetSummary, exhib
     ctx.y -= 18;
   });
 
+  if (m && p1Cost && m["7a"] != null) {
+    ensure(ctx, 18);
+    drawBody(ctx, `Phase 1 cost per household: INR ${Math.round(Number(m["7a"])).toLocaleString("en-IN")}${m["7b"] != null ? `; per hectare of gross cropped area: INR ${Math.round(Number(m["7b"])).toLocaleString("en-IN")}` : ""}.`, { size: 9, lineHeight: 13, color: C.inkSoft });
+  }
   ctx.y -= 4;
   hairline(ctx);
 
@@ -854,7 +875,9 @@ function drawCosting(ctx: Ctx, p: LandscapeProfile, budget: BudgetSummary, exhib
   ctx.y -= 6;
   drawBody(
     ctx,
-    `Source: ${p.name} Landscape Investment Plan. Line-level detail at hub.agroecologyindia.org/landscape/${p.slug}/budget.`,
+    m
+      ? `Source: All-Landscape Phase 1 sheet (7-year totals and Phase 1), the figures published on hub.agroecologyindia.org/landscape/${p.slug}/budget. Line-level detail is shared on request.`
+      : `Source: ${p.name} Landscape Investment Plan. Line-level detail at hub.agroecologyindia.org/landscape/${p.slug}/budget.`,
     { size: 7.5, lineHeight: 11, color: C.muted }
   );
 }
@@ -934,7 +957,7 @@ function drawColophon(ctx: Ctx, p: LandscapeProfile, exhibit: string) {
 
   drawBody(
     ctx,
-    "Generated from the Transformation Hub, the publicly readable dashboard of food-systems work in India run by the Consortium for Agroecological Transformations. Profile content is drawn from the published CAT landscape dossier; finance and reach figures from the ingested investment plan. Every Hub entry is checked against its sources by a CAT editor, and the Hub publishes what didn't work alongside what did. Line-level budget data is queryable at the URL below.",
+    "Generated from the Transformation Hub, the publicly readable dashboard of food-systems work in India run by the Consortium for Agroecological Transformations. Profile content is drawn from the published CAT landscape dossier; finance figures from the All-Landscape Phase 1 sheet and reach figures from the landscape's budget sheet, the same figures the Hub publishes. Every Hub entry is checked against its sources by a CAT editor, and the Hub publishes what didn't work alongside what did. The line-by-line investment table is shared on request through the Hub.",
     { size: 10, lineHeight: 14.5, color: C.inkSoft, maxW: CONTENT_W * 0.92 }
   );
   ctx.y -= 10;
@@ -988,10 +1011,15 @@ export const ALL_BRIEF_SECTIONS: BriefSection[] = [
   "colophon",
 ];
 
+/** Phase 1 from the All-Landscape Phase 1 sheet's Dashboard tab (SN → value for this landscape). */
+export type BriefPhase1 = { metric: Record<string, number | null> };
+
 export type BriefOpts = {
   budget?: BudgetSummary;
   insights?: LandscapeInsights;
   sections?: BriefSection[];
+  /** When given, the costing page shows Phase 1 and its financing split (the Hub's published figures). */
+  phase1?: BriefPhase1;
 };
 
 export async function buildLandscapeBriefPdf(
@@ -1074,7 +1102,7 @@ export async function buildLandscapeBriefPdf(
         if (opts.insights) { exhibitNum++; drawInterventions(ctx, p, opts.insights, String(exhibitNum).padStart(2, "0")); }
         break;
       case "costing":
-        if (opts.budget) { exhibitNum++; drawCosting(ctx, p, opts.budget, String(exhibitNum).padStart(2, "0")); }
+        if (opts.budget) { exhibitNum++; drawCosting(ctx, p, opts.budget, String(exhibitNum).padStart(2, "0"), opts.phase1); }
         break;
       case "metrics":
         if (opts.insights) { exhibitNum++; drawMetrics(ctx, p, opts.insights, String(exhibitNum).padStart(2, "0")); }

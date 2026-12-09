@@ -4,6 +4,7 @@ import { db, schema } from "@/lib/db";
 import { LANDSCAPES } from "@/lib/data/landscapes";
 import { buildLandscapeBriefPdf, ALL_BRIEF_SECTIONS, type BriefSection } from "@/lib/downloads/landscape-brief-pdf";
 import { budgetSummary, landscapeInsights, landscapeHasLip } from "@/lib/db/landscape-kb";
+import { getLandscapeSummary } from "@/lib/dashboards/landscapes-phase1/sheet";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -62,7 +63,10 @@ export async function GET(
   }
 
   // PDF only — the DOCX export was retired in favour of the print-grade PDF.
-  const bytes = await buildLandscapeBriefPdf(p, stateName, { budget, insights, sections });
+  // Phase 1 and its financing split from the published Phase 1 snapshot (same figures as the Budget tab).
+  const p1 = await getLandscapeSummary(slug).catch(() => null);
+  const phase1 = p1 && p1.ok && p1.data ? { metric: p1.data.metric } : undefined;
+  const bytes = await buildLandscapeBriefPdf(p, stateName, { budget, insights, sections, phase1 });
   // Custom selections get a different filename so users can tell their
   // hand-picked briefs apart from the canonical one.
   const filename =
@@ -74,7 +78,7 @@ export async function GET(
     headers: {
       "Content-Type": "application/pdf",
       "Content-Disposition": `attachment; filename="${filename}"`,
-      "Cache-Control": "public, max-age=3600, must-revalidate",
+      "Cache-Control": "public, max-age=600, must-revalidate",
     },
   });
 }

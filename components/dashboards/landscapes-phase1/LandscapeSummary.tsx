@@ -146,8 +146,37 @@ function Actions({ slug }: { slug: string }) {
   );
 }
 
-/** The public Budget tab: hero, KPI cards, the six threads, financing and cost by category. */
-export function LandscapeBudgetSummary({ slug, name, data }: { slug: string; name: string; data: LandscapeSummary }) {
+export type Reach = { households: number; hectares: number; animals: number; lines: number };
+
+function OnTheGround({ reach }: { reach: Reach }) {
+  const n = (v: number) => Math.round(v).toLocaleString("en-IN");
+  const items: [string, string, string][] = [
+    ["role-impactors.webp", "Household engagements", n(reach.households)],
+    ["role-enablers.webp", "Hectares", n(reach.hectares)],
+    ...(reach.animals ? [["role-markets.webp", "Animals", n(reach.animals)] as [string, string, string]] : []),
+  ];
+  return (
+    <div className="ld-card" id="reach">
+      <h3 className="ld-h3">On the ground, over the 7-year plan</h3>
+      <p className="ld-sub">
+        Summed across the plan&apos;s {reach.lines} cost lines, Phase 1 and Phase 2, from the landscape&apos;s live budget sheet. A household
+        can count in more than one line, so read these as engagements, not unique households.
+      </p>
+      <div className="ld-kpis" style={{ marginTop: 12 }}>
+        {items.map(([icon, label, value]) => (
+          <div className="ld-card ld-has-role" key={label}>
+            <img className="ld-role" src={A + icon} alt="" aria-hidden="true" width={56} height={56} />
+            <p className="ld-kpi-label">{label}</p>
+            <p className="ld-kpi-value">{value}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** The public Budget tab: hero, KPI cards, the six threads, financing, cost by category and reach. */
+export function LandscapeBudgetSummary({ slug, name, data, reach }: { slug: string; name: string; data: LandscapeSummary; reach?: Reach | null }) {
   const m = data.metric;
   return (
     <div className="ld-page ld-force-light ld-public">
@@ -170,6 +199,7 @@ export function LandscapeBudgetSummary({ slug, name, data }: { slug: string; nam
           <Financing m={m} name={name} />
           <Categories cats={data.categories} />
         </div>
+        {reach && reach.households > 0 && <OnTheGround reach={reach} />}
         <p className="ld-sub">
           Phase 1 figures from the All-Landscape Phase 1 sheet, the same figures as the investment dashboard. Amounts in rupees (1 crore = 1,00,00,000).
           Every cost line, the comparisons with other landscapes and the Studio are in the full investment dashboard, shared on request.

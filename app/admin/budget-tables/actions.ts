@@ -85,14 +85,14 @@ async function admin() {
   return { userId: user.id ?? null, email: user.email ?? null };
 }
 
-/** Read the sheet now, check its layout and keep it as a draft for review. Nothing changes on the site yet. */
+/** Read the Phase 1 sheet and the live landscape sheets now, check them, and keep them as a draft for review. Nothing changes on the site yet. */
 export async function updateFromSheetAction(_prev: SyncState, _form: FormData): Promise<SyncState> {
   let id: string;
   try {
     const actor = await admin();
-    const { fetchSheetLive } = await import("@/lib/dashboards/landscapes-phase1/sheet");
-    const { saveDraft } = await import("@/lib/dashboards/landscapes-phase1/snapshot");
-    id = await saveDraft(await fetchSheetLive(), actor);
+    const { readSheetsNow, saveDraft } = await import("@/lib/dashboards/landscapes-phase1/snapshot");
+    const { data, reach } = await readSheetsNow(); // refuses if the live landscape sheets don't match
+    id = await saveDraft(data, reach, actor);
     await writeAudit({ actorUserId: actor.userId, actorEmail: actor.email, action: "phase1.fetch", entityType: "phase1_snapshot", entityId: id }).catch(() => {});
   } catch (e) {
     return { error: `The sheet wasn't loaded: ${(e as Error).message}` };

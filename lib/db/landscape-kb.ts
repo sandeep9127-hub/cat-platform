@@ -71,6 +71,14 @@ export type BudgetLine = {
 };
 
 export async function listBudgetLines(slug: string): Promise<BudgetLine[]> {
+  // The published Phase 1 snapshot is the source of budget figures; the older table only when none covers this landscape.
+  const fromSnapshot = await import("@/lib/dashboards/landscapes-phase1/kb").then((m) => m.snapshotBudgetLines(slug)).catch(() => null);
+  if (fromSnapshot) return fromSnapshot;
+  return legacyListBudgetLines(slug);
+}
+
+/** The older figures (cat.landscape_budget_lines, copied from the old site). Fallback only. */
+export async function legacyListBudgetLines(slug: string): Promise<BudgetLine[]> {
   const r = await db.execute(
     sql`SELECT id, category, category_no AS "categoryNo", intervention, subintervention,
               package, capital_cost_inr AS "capitalCostInr",
@@ -106,6 +114,14 @@ export type BudgetSummary = {
 };
 
 export async function budgetSummary(slug: string): Promise<BudgetSummary> {
+  // The published Phase 1 snapshot is the source of budget figures; the older table only when none covers this landscape.
+  const fromSnapshot = await import("@/lib/dashboards/landscapes-phase1/kb").then((m) => m.snapshotBudgetSummary(slug)).catch(() => null);
+  if (fromSnapshot) return fromSnapshot;
+  return legacyBudgetSummary(slug);
+}
+
+/** The older figures (cat.landscape_budget_lines, copied from the old site). Fallback only. */
+export async function legacyBudgetSummary(slug: string): Promise<BudgetSummary> {
   const totalsR = await db.execute(
     sql`SELECT
           coalesce(SUM(total_intervention_cost_inr), 0) AS total,
@@ -212,6 +228,14 @@ export type LandscapeInsights = {
 };
 
 export async function landscapeInsights(slug: string): Promise<LandscapeInsights> {
+  // The published Phase 1 snapshot is the source of budget figures; the older table only when none covers this landscape.
+  const fromSnapshot = await import("@/lib/dashboards/landscapes-phase1/kb").then((m) => m.snapshotInsights(slug)).catch(() => null);
+  if (fromSnapshot) return fromSnapshot;
+  return legacyLandscapeInsights(slug);
+}
+
+/** The older figures (cat.landscape_budget_lines, copied from the old site). Fallback only. */
+export async function legacyLandscapeInsights(slug: string): Promise<LandscapeInsights> {
   const num = (v: unknown) => Number(v ?? 0);
   const totR = await db.execute(
     sql`SELECT

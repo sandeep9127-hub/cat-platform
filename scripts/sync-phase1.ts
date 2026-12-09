@@ -1,7 +1,8 @@
 import { config } from "dotenv";
 
 /**
- * Update the Hub's Phase 1 figures from the All-Landscape Phase 1 sheet, the
+ * Update the Hub's Phase 1 figures from the All-Landscape Phase 1 sheet (and reach from
+ * the ten live landscape sheets, checked line by line against it), the
  * same as the admin "Update from sheet" + "Publish this update" buttons.
  *
  *   npx tsx scripts/sync-phase1.ts --dev [--dry-run]   # CAT dev database branch
@@ -28,24 +29,26 @@ process.env.DATABASE_URL = url;
 const cr = (v: number | null | undefined) => (v == null ? "—" : `Rs ${(v / 1e7).toFixed(2)} cr`);
 
 (async () => {
-  const { fetchSheetLive } = await import("../lib/dashboards/landscapes-phase1/sheet");
-  const { loadPublished, saveDraft, publishSnapshot, summarize } = await import("../lib/dashboards/landscapes-phase1/snapshot");
-  const fresh = await fetchSheetLive(); // throws with a clear message if the layout changed
+  const { loadPublished, readSheetsNow, saveDraft, publishSnapshot, summarize } = await import("../lib/dashboards/landscapes-phase1/snapshot");
+  // Throws with a clear message if the layout changed or a live landscape sheet disagrees with the Phase 1 sheet.
+  const { data: fresh, reach } = await readSheetsNow();
   const live = await loadPublished();
-  const a = live ? summarize(live.data) : null;
-  const b = summarize(fresh);
+  const a = live ? summarize(live.data, live.reach) : null;
+  const b = summarize(fresh, reach);
   console.log(`Target: ${dev ? "dev" : "LIVE"} database${dryRun ? " (dry run)" : ""}`);
   console.log(`Lines: ${a?.lines ?? "—"} → ${b.lines}`);
   console.log(`All landscapes Phase 1 (Dashboard tab): ${cr(a?.allPhase1)} → ${cr(b.allPhase1)}`);
   console.log(`Net grant + returnable grant: ${a?.netGrant ?? "—"}% → ${b.netGrant}%`);
   console.log(`7-year total of all lines: ${cr(a?.totalCost)} → ${cr(b.totalCost)}`);
+  console.log(`Household engagements (Phase 1 + 2, live sheets): ${a?.households?.toLocaleString("en-IN") ?? "—"} → ${b.households?.toLocaleString("en-IN") ?? "—"}`);
   for (const x of b.perLandscape) {
     const o = a?.perLandscape.find((y) => y.name === x.name);
-    const changed = !o || o.lines !== x.lines || Math.round(o.total) !== Math.round(x.total) || Math.round(o.phase1) !== Math.round(x.phase1);
-    console.log(`  ${changed ? "*" : " "} ${x.name.padEnd(14)} lines ${o?.lines ?? "—"} → ${x.lines}   total ${cr(o?.total)} → ${cr(x.total)}   Phase 1 ${cr(o?.phase1)} → ${cr(x.phase1)}`);
+    const changed = !o || o.lines !== x.lines || Math.round(o.total) !== Math.round(x.total) || Math.round(o.phase1) !== Math.round(x.phase1) || o.households !== x.households;
+    const hh = (v: number | null | undefined) => (v == null ? "—" : v.toLocaleString("en-IN"));
+    console.log(`  ${changed ? "*" : " "} ${x.name.padEnd(14)} lines ${o?.lines ?? "—"} → ${x.lines}   total ${cr(o?.total)} → ${cr(x.total)}   Phase 1 ${cr(o?.phase1)} → ${cr(x.phase1)}   households P1 ${hh(o?.households1)} → ${hh(x.households1)}, all ${hh(o?.households)} → ${hh(x.households)}`);
   }
   if (dryRun) { console.log("Dry run: nothing saved."); process.exit(0); }
-  const id = await saveDraft(fresh, { userId: null, email: "script:sync-phase1" });
+  const id = await saveDraft(fresh, reach, { userId: null, email: "script:sync-phase1" });
   const r = await publishSnapshot(id, { userId: null, email: "script:sync-phase1" });
   console.log(`Published snapshot ${id}: ${r.passages} Ask passages rebuilt${r.skipped.length ? `; landscapes not on the Hub: ${r.skipped.join(", ")}` : ""}.`);
   process.exit(0);

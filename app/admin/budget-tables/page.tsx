@@ -11,6 +11,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 300;
 
 const cr = (v: number | null | undefined) => (v == null ? "—" : `Rs ${(v / 1e7).toFixed(2)} cr`);
+const hh = (v: number | null | undefined) => (v == null ? "—" : Math.round(v).toLocaleString("en-IN"));
 const when = (s: string | null) =>
   s ? new Date(s).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "–";
 
@@ -22,13 +23,15 @@ function Compare({ before, after }: { before: SnapshotSummary | null; after: Sna
   );
   return (
     <div className="overflow-x-auto">
-      <table className="w-full text-[13px] min-w-[720px]">
+      <table className="w-full text-[13px] min-w-[900px]">
         <thead>
           <tr className="text-left text-muted">
             <th className="py-1.5 pr-3 font-normal">Landscape</th>
             <th className="py-1.5 pr-3 font-normal">Lines</th>
             <th className="py-1.5 pr-3 font-normal">7-year total</th>
             <th className="py-1.5 pr-3 font-normal">Phase 1</th>
+            <th className="py-1.5 pr-3 font-normal">Households, Phase 1</th>
+            <th className="py-1.5 pr-3 font-normal">Households, all phases</th>
           </tr>
         </thead>
         <tbody>
@@ -41,6 +44,8 @@ function Compare({ before, after }: { before: SnapshotSummary | null; after: Sna
                 {cell(String(a?.lines ?? "—"), String(b?.lines ?? "—"), (a?.lines ?? -1) !== (b?.lines ?? -1))}
                 {cell(cr(a?.total), cr(b?.total), diff(a?.total, b?.total))}
                 {cell(cr(a?.phase1), cr(b?.phase1), diff(a?.phase1, b?.phase1))}
+                {cell(hh(a?.households1), hh(b?.households1), (a?.households1 ?? null) !== (b?.households1 ?? null))}
+                {cell(hh(a?.households), hh(b?.households), (a?.households ?? null) !== (b?.households ?? null))}
               </tr>
             );
           })}
@@ -49,6 +54,8 @@ function Compare({ before, after }: { before: SnapshotSummary | null; after: Sna
             {cell(String(before?.lines ?? "—"), String(after.lines), before?.lines !== after.lines)}
             {cell(cr(before?.totalCost), cr(after.totalCost), diff(before?.totalCost, after.totalCost))}
             {cell(cr(before?.phase1Lines), cr(after.phase1Lines), diff(before?.phase1Lines, after.phase1Lines))}
+            <td />
+            {cell(hh(before?.households), hh(after.households), (before?.households ?? null) !== (after.households ?? null))}
           </tr>
         </tbody>
       </table>
@@ -76,7 +83,7 @@ export default async function BudgetTables({ searchParams }: { searchParams: Pro
   const [links, live, history, draft] = await Promise.all([
     listShareLinks(), loadPublished(), listSnapshots(15), sp.draft ? getSnapshot(sp.draft) : Promise.resolve(null),
   ]);
-  const liveSummary = live ? summarize(live.data) : null;
+  const liveSummary = live ? summarize(live.data, live.reach) : null;
   const now = Date.now();
   return (
     <div className="space-y-7">
@@ -96,7 +103,7 @@ export default async function BudgetTables({ searchParams }: { searchParams: Pro
         <h2 className="font-serif text-[19px] text-deep-teal">Figures on the Hub</h2>
         <p className="text-[13.5px] text-muted max-w-[760px]">
           The dashboard, every landscape&apos;s Budget and Insights tabs, the landscape pages and Ask all use the published copy of the
-          All-Landscape Phase 1 sheet. The sheet is read only when an admin updates it here.
+          All-Landscape Phase 1 sheet, with reach (households, hectares, animals) from the ten live landscape sheets, checked line by line against it. The sheets are read only when an admin updates them here.
         </p>
         <p className="text-[13.5px]">
           {live ? (
@@ -114,7 +121,7 @@ export default async function BudgetTables({ searchParams }: { searchParams: Pro
           <div className="rounded-[8px] border border-teal/30 bg-teal/5 px-4 py-3 space-y-3">
             <h3 className="font-serif text-[17px] text-deep-teal">Check the update before publishing</h3>
             <p className="text-[13px] text-muted">Read from the sheet {when(draft.meta.fetched_at)}. Changed figures are highlighted (before → after).</p>
-            <Compare before={liveSummary} after={summarize(draft.data)} />
+            <Compare before={liveSummary} after={summarize(draft.data, draft.reach)} />
             {isAdmin && <PublishSnapshot id={draft.meta.id} />}
           </div>
         )}

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { LANDSCAPES } from "@/lib/data/landscapes";
 import { LandscapeTabs } from "@/components/landscape/LandscapeTabs";
-import { landscapeHasLip, landscapeHasClimate } from "@/lib/db/landscape-kb";
+import { landscapeHasLip, landscapeHasClimate, landscapeInsights } from "@/lib/db/landscape-kb";
 import { getLandscapeSummary } from "@/lib/dashboards/landscapes-phase1/sheet";
 import { LandscapeBudgetSummary } from "@/components/dashboards/landscapes-phase1/LandscapeSummary";
 
@@ -47,12 +47,14 @@ export default async function BudgetPage({ params }: { params: Promise<{ slug: s
   );
 
   if (summary.ok && summary.data) {
+    const ins = await landscapeInsights(slug).catch(() => null);
+    const reach = ins ? { households: ins.totals.householdEngagements, hectares: ins.totals.hectares, animals: ins.totals.animals, lines: ins.totals.lineCount } : null;
     return (
       <>
         {header}
         <LandscapeTabs slug={slug} active="budget" hasLip={hasLip} hasClimate={hasClimate} />
         <div className="max-w-page mx-auto px-0 sm:px-2 lg:px-5 pb-16 pt-6">
-          <LandscapeBudgetSummary slug={slug} name={p.name} data={summary.data} />
+          <LandscapeBudgetSummary slug={slug} name={p.name} data={summary.data} reach={reach} />
         </div>
       </>
     );

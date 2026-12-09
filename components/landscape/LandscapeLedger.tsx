@@ -83,8 +83,8 @@ export function LandscapeLedger(props: LedgerProps) {
       accent: palette.amberDeep,
       rows: hasMoney
         ? [
-            { label: "Total plan size", value: formatMoney(props.totalCostInr!, currency) },
-            { label: "External investment", value: formatMoney(props.investmentRequiredInr ?? 0, currency) },
+            { label: "Total plan size", value: formatMoney(props.totalCostInr!, currency, true) },
+            { label: "External investment", value: formatMoney(props.investmentRequiredInr ?? 0, currency, true) },
             { label: "Programme horizon", value: "7 years" },
           ]
         : [{ label: "Investment plan", value: "In preparation", muted: true }],

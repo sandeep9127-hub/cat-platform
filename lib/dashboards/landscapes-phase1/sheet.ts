@@ -131,8 +131,8 @@ export async function fetchSheetLive(): Promise<SheetData> {
  */
 export async function getPhase1Data(): Promise<{ ok: true; data: SheetData } | { ok: false; error: string }> {
   try {
-    const { getPublishedSnapshot } = await import("./snapshot");
-    const snap = await getPublishedSnapshot();
+    const { getPublishedSnapshot, loadPublished } = await import("./snapshot");
+    const snap = await getPublishedSnapshot().catch(() => loadPublished());
     if (!snap) return { ok: false, error: "No Phase 1 data has been published yet. An admin can load it with “Update from sheet”." };
     return { ok: true, data: snap.data };
   } catch (e) {

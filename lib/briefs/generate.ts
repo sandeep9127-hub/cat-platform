@@ -36,14 +36,50 @@ const QUERIES = [
   "expected outcomes impact households income resilience",
 ];
 
+/** The published Phase 1 snapshot's id, so a brief goes stale when the budget figures change. */
+async function snapshotId(): Promise<string | null> {
+  try {
+    return rows<{ id: string }>(await db.execute(sql`SELECT id::text FROM "cat".phase1_snapshots WHERE status = 'published' LIMIT 1`))[0]?.id ?? null;
+  } catch {
+    return null; // no snapshot table yet
+  }
+}
+
 async function sourceHash(slug: string): Promise<{ hash: string; versionId: string | null }> {
+  const snap = await snapshotId();
   const v = rows<{ version_id: string | null; approved: string | null }>(await db.execute(sql`
     SELECT (SELECT d.current_version_id::text FROM "cat".documents d WHERE d.landscape_slug = ${slug} AND d.doc_type = 'lip' ORDER BY d.updated_at DESC LIMIT 1) AS version_id,
            (SELECT max(approved_at)::text FROM "cat".interventions WHERE landscape_slug = ${slug}) AS approved`))[0];
-  return { hash: createHash("sha256").update(`${v.version_id}|${v.approved}|brief-v1`).digest("hex"), versionId: v.version_id };
+  const figures = snap ? `phase1:${snap}` : v.approved;
+  return { hash: createHash("sha256").update(`${v.version_id}|${figures}|brief-v1`).digest("hex"), versionId: v.version_id };
+}
+
+/** Key figures from the published Phase 1 snapshot (7-year totals, Phase 1, reach from the live sheets). */
+async function snapshotKeyFigures(slug: string): Promise<KeyFigures | null> {
+  const { getPublishedSnapshot, loadPublished } = await import("@/lib/dashboards/landscapes-phase1/snapshot");
+  const { SHEET_TO_SLUG } = await import("@/lib/dashboards/landscapes-phase1/sheet");
+  const { reachKey } = await import("@/lib/dashboards/landscapes-phase1/reach");
+  const snap = await getPublishedSnapshot().catch(() => loadPublished().catch(() => null));
+  if (!snap) return null;
+  const mine = snap.data.lines.rows.filter((r) => SHEET_TO_SLUG[String(r.Landscape)] === slug);
+  if (!mine.length) return null;
+  const sum = (k: string) => mine.reduce((t, r) => t + Number(r[k] || 0), 0);
+  let h1 = 0, h2 = 0;
+  for (const r of mine) {
+    const x = snap.reach?.lines[reachKey(String(r.Landscape), r["S. No"])];
+    h1 += x?.h1 ?? 0; h2 += x?.h2 ?? 0;
+  }
+  const total = sum("Total Cost (Rs)"), phase1 = sum("Phase 1 Cost (Rs)");
+  return {
+    total, phase1, phase2: total - phase1,
+    govt: sum("Total Govt (Rs)"), community: sum("Total Community (Rs)"), investment: sum("Total Investment Required (Rs)"),
+    households1: h1, households2: h2, rows: mine.length,
+  };
 }
 
 export async function keyFigures(slug: string): Promise<KeyFigures | null> {
+  const fromSnapshot = await snapshotKeyFigures(slug).catch(() => null);
+  if (fromSnapshot) return fromSnapshot;
   const f = rows<KeyFigures>(await db.execute(sql`
     SELECT coalesce(sum((totals->>'grand_total')::numeric), 0)::float8 AS total,
            coalesce(sum((phase1->>'cost')::numeric), 0)::float8 AS phase1,
@@ -94,8 +130,11 @@ export async function generateBrief(slug: string, opts: { force?: boolean } = {}
   const fig = await keyFigures(slug);
   const cr = (n: number) => `Rs ${(n / 1e7).toFixed(2)} crore`;
   const figuresText = fig
-    ? `Total ${cr(fig.total)}; Phase 1 ${cr(fig.phase1)}; Phase 2 ${cr(fig.phase2)}; government convergence ${cr(fig.govt)}; ` +
-      `community contribution ${cr(fig.community)}; investment sought ${cr(fig.investment)}; ${fig.rows} sub-interventions.`
+    ? `Total for the 7-year plan ${cr(fig.total)}; Phase 1 ${cr(fig.phase1)}; Phase 2 ${cr(fig.phase2)}; government convergence ${cr(fig.govt)} (7-year); ` +
+      `community contribution ${cr(fig.community)} (7-year); investment sought ${cr(fig.investment)} (7-year); ${fig.rows} cost lines` +
+      (fig.households1 || fig.households2
+        ? `; household engagements ${Math.round(fig.households1).toLocaleString("en-IN")} in Phase 1 and ${Math.round(fig.households1 + fig.households2).toLocaleString("en-IN")} over the plan (summed across cost lines, so a household can count more than once).`
+        : ".")
     : "No approved budget table.";
 
   const tag = `passage-${randomBytes(6).toString("hex")}`;

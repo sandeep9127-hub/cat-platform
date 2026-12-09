@@ -4,7 +4,8 @@ import { db } from "@/lib/db";
 import { embedDocuments, EMBED_MODEL, toVectorLiteral } from "@/lib/ai/embed";
 import { writeAudit } from "@/lib/audit";
 import { LANDSCAPES } from "@/lib/data/landscapes";
-import { categoryMatrix, SHEET_ID, SHEET_TO_SLUG, type LineRow, type MetricRow, type SheetData } from "./sheet";
+import { categoryMatrix, fetchSheetLive, SHEET_ID, SHEET_TO_SLUG, type LineRow, type MetricRow, type SheetData } from "./sheet";
+import { fetchReach, reachKey, sumReach, type Reach } from "./reach";
 
 /**
  * Snapshots of the All-Landscape Phase 1 sheet ("cat".phase1_snapshots).
@@ -25,22 +26,23 @@ export type SnapshotMeta = {
   published_at: string | null;
   published_by_email: string | null;
 };
-export type Snapshot = { meta: SnapshotMeta; data: SheetData };
+export type Snapshot = { meta: SnapshotMeta; data: SheetData; reach: Reach | null };
 type Actor = { userId: string | null; email: string | null };
 
 const rows = <T>(r: unknown) => (r as { rows: T[] }).rows;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const META = sql`id, fetched_at, fetched_by_email, line_count, status, published_at, published_by_email`;
 
-type Raw = SnapshotMeta & { landscapes: SheetData["landscapes"]; lines: SheetData["lines"] };
+type Raw = SnapshotMeta & { landscapes: SheetData["landscapes"]; lines: SheetData["lines"]; reach: Reach | null };
 const toSnapshot = (r: Raw): Snapshot => ({
   meta: { id: r.id, fetched_at: String(r.fetched_at), fetched_by_email: r.fetched_by_email, line_count: r.line_count, status: r.status, published_at: r.published_at ? String(r.published_at) : null, published_by_email: r.published_by_email },
   data: { landscapes: r.landscapes, lines: r.lines, cats: categoryMatrix(r.lines.rows), fetchedAt: String(r.fetched_at) },
+  reach: r.reach ?? null,
 });
 
 /** The published snapshot, read straight from the database (scripts and admin pages). */
 export async function loadPublished(): Promise<Snapshot | null> {
-  const r = rows<Raw>(await db.execute(sql`SELECT ${META}, landscapes, lines FROM "cat".phase1_snapshots WHERE status = 'published' LIMIT 1`))[0];
+  const r = rows<Raw>(await db.execute(sql`SELECT ${META}, landscapes, lines, reach FROM "cat".phase1_snapshots WHERE status = 'published' LIMIT 1`))[0];
   return r ? toSnapshot(r) : null;
 }
 
@@ -49,7 +51,7 @@ export const getPublishedSnapshot = unstable_cache(loadPublished, ["phase1-publi
 
 export async function getSnapshot(id: string): Promise<Snapshot | null> {
   if (!UUID.test(id)) return null;
-  const r = rows<Raw>(await db.execute(sql`SELECT ${META}, landscapes, lines FROM "cat".phase1_snapshots WHERE id = ${id}::uuid`))[0];
+  const r = rows<Raw>(await db.execute(sql`SELECT ${META}, landscapes, lines, reach FROM "cat".phase1_snapshots WHERE id = ${id}::uuid`))[0];
   return r ? toSnapshot(r) : null;
 }
 
@@ -59,12 +61,18 @@ export async function listSnapshots(limit = 20): Promise<SnapshotMeta[]> {
     ORDER BY fetched_at DESC LIMIT ${limit}`));
 }
 
-/** Store a freshly read sheet as a draft (not visible anywhere until published). */
-export async function saveDraft(data: SheetData, actor: Actor): Promise<string> {
+/** Read the Phase 1 sheet and the ten live landscape sheets now; throws if the layout changed or they disagree. */
+export async function readSheetsNow(): Promise<{ data: SheetData; reach: Reach }> {
+  const data = await fetchSheetLive();
+  return { data, reach: await fetchReach(data) };
+}
+
+/** Store a freshly read sheet (with its reach) as a draft (not visible anywhere until published). */
+export async function saveDraft(data: SheetData, reach: Reach, actor: Actor): Promise<string> {
   const r = rows<{ id: string }>(await db.execute(sql`
-    INSERT INTO "cat".phase1_snapshots (source_sheet_id, fetched_by, fetched_by_email, line_count, landscapes, lines)
+    INSERT INTO "cat".phase1_snapshots (source_sheet_id, fetched_by, fetched_by_email, line_count, landscapes, lines, reach)
     VALUES (${SHEET_ID}, ${actor.userId && UUID.test(actor.userId) ? actor.userId : null}, ${actor.email},
-            ${data.lines.rows.length}, ${JSON.stringify(data.landscapes)}::jsonb, ${JSON.stringify(data.lines)}::jsonb)
+            ${data.lines.rows.length}, ${JSON.stringify(data.landscapes)}::jsonb, ${JSON.stringify(data.lines)}::jsonb, ${JSON.stringify(reach)}::jsonb)
     RETURNING id`))[0];
   return r.id;
 }
@@ -77,18 +85,22 @@ export type SnapshotSummary = {
   netGrant: number | null;
   totalCost: number;
   phase1Lines: number;
-  perLandscape: { name: string; lines: number; total: number; phase1: number }[];
+  perLandscape: { name: string; lines: number; total: number; phase1: number; households1: number | null; households: number | null }[];
+  households: number | null;
 };
 
-export function summarize(d: SheetData): SnapshotSummary {
+/** households1: Phase 1 household engagements; households: Phase 1 + Phase 2 (null without reach). */
+export function summarize(d: SheetData, reach?: Reach | null): SnapshotSummary {
   const metric = (sn: string) => d.landscapes.rows.find((r) => r.sn === sn);
-  const per = new Map<string, { name: string; lines: number; total: number; phase1: number }>();
+  const per = new Map<string, SnapshotSummary["perLandscape"][number]>();
   for (const r of d.lines.rows) {
     const name = String(r.Landscape);
-    const x = per.get(name) ?? { name, lines: 0, total: 0, phase1: 0 };
+    const x = per.get(name) ?? { name, lines: 0, total: 0, phase1: 0, households1: reach ? 0 : null, households: reach ? 0 : null };
     x.lines += 1;
     x.total += Number(r["Total Cost (Rs)"] || 0);
     x.phase1 += Number(r["Phase 1 Cost (Rs)"] || 0);
+    const rr = reach?.lines[reachKey(name, r["S. No"])];
+    if (rr && x.households1 != null && x.households != null) { x.households1 += rr.h1 ?? 0; x.households += (rr.h1 ?? 0) + (rr.h2 ?? 0); }
     per.set(name, x);
   }
   const perLandscape = [...per.values()].sort((a, b) => a.name.localeCompare(b.name));
@@ -99,6 +111,7 @@ export function summarize(d: SheetData): SnapshotSummary {
     totalCost: perLandscape.reduce((t, x) => t + x.total, 0),
     phase1Lines: perLandscape.reduce((t, x) => t + x.phase1, 0),
     perLandscape,
+    households: reach ? perLandscape.reduce((t, x) => t + (x.households ?? 0), 0) : null,
   };
 }
 
@@ -118,7 +131,7 @@ const LENSES = ["INSTITUTION TYPE", "EQUITY", "GENDER", "ECONOMIC PURPOSE", "CLI
 
 export type Passage = { slug: string; ref: string; context: string; text: string };
 
-export function buildPassages(d: SheetData): { passages: Passage[]; skipped: string[] } {
+export function buildPassages(d: SheetData, reach?: Reach | null): { passages: Passage[]; skipped: string[] } {
   const skipped = new Set<string>();
   const passages: Passage[] = [];
   const byLand = new Map<string, LineRow[]>();
@@ -129,6 +142,15 @@ export function buildPassages(d: SheetData): { passages: Passage[]; skipped: str
     byLand.set(slug, [...(byLand.get(slug) ?? []), r]);
     const name = LANDSCAPES[slug]?.name ?? sheetName;
     const tags = TAGS.map((t) => (r[t] ? `${t.toLowerCase()}: ${r[t]}` : null)).filter(Boolean).join("; ");
+    const rr = reach?.lines[reachKey(sheetName, r["S. No"])];
+    const cnt = (v: number | null | undefined) => (v ? Math.round(v).toLocaleString("en-IN") : null);
+    const reachText = rr
+      ? [
+          cnt(rr.h1) || cnt(rr.h2) ? `households: ${cnt(rr.h1) ?? "nil"} in Phase 1, ${cnt(rr.h2) ?? "nil"} in Phase 2` : null,
+          cnt(rr.ha1) || cnt(rr.ha2) ? `hectares: ${cnt(rr.ha1) ?? "nil"} in Phase 1, ${cnt(rr.ha2) ?? "nil"} in Phase 2` : null,
+          cnt(rr.a1) || cnt(rr.a2) ? `animals: ${cnt(rr.a1) ?? "nil"} in Phase 1, ${cnt(rr.a2) ?? "nil"} in Phase 2` : null,
+        ].filter(Boolean).join("; ")
+      : "";
     passages.push({
       slug,
       ref: `phase1:${slug}:${r["S. No"]}`,
@@ -139,6 +161,7 @@ export function buildPassages(d: SheetData): { passages: Passage[]; skipped: str
         `Total for the 7-year plan: ${money(r["Total Cost (Rs)"])} (government ${money(r["Total Govt (Rs)"])}, community ${money(r["Total Community (Rs)"])}, investment required ${money(r["Total Investment Required (Rs)"])}).`,
         `Phase 1: ${money(r["Phase 1 Cost (Rs)"])} (government ${money(r["Phase 1 Govt (Rs)"])}, community ${money(r["Phase 1 Community (Rs)"])}, investment required ${money(r["Phase 1 Investment Required (Rs)"])}).`,
         tags ? `Tags: ${tags}.` : "",
+        reachText ? `Reach (${reachText}).` : "",
       ].filter(Boolean).join("\n"),
     });
   }
@@ -158,6 +181,8 @@ export function buildPassages(d: SheetData): { passages: Passage[]; skipped: str
       return best ? `${lens.toLowerCase()}: ${best.metric} ${pct(best[sheetName])}` : null;
     }).filter(Boolean).join("; ");
     const ha = m("7b");
+    const rt = sumReach(reach, sheetName, lines.map((r) => r["S. No"]));
+    const n0 = (v: number) => Math.round(v).toLocaleString("en-IN");
     passages.push({
       slug,
       ref: `phase1:${slug}:summary`,
@@ -168,6 +193,7 @@ export function buildPassages(d: SheetData): { passages: Passage[]; skipped: str
         `Phase 1: ${crore(sum("Phase 1 Cost (Rs)"))} (government ${crore(sum("Phase 1 Govt (Rs)"))}, community ${crore(sum("Phase 1 Community (Rs)"))}, investment required ${crore(sum("Phase 1 Investment Required (Rs)"))}).`,
         `Phase 1 financing, as a share of Phase 1 cost: government convergence ${pct(m("3"))}, community contribution ${pct(m("4"))}, debt ${pct(m("5"))}, net grant and returnable grant ${pct(m("6"))}. Grant plus returnable grant required in Phase 1: ${m("2") == null ? "nil" : crore(Number(m("2")))}.`,
         `Phase 1 cost per household: ${m("7a") == null ? "not recorded" : money(m("7a"))}. Phase 1 cost per hectare of gross cropped area: ${ha == null ? "no area recorded" : money(ha)}. Share of the combined Phase 1 cost of all ten landscapes: ${pct(m("7"))}.`,
+        reach ? `Reach, summed across cost lines (a household can count in more than one line): ${n0(rt.h1)} household engagements in Phase 1 and ${n0(rt.h1 + rt.h2)} over the 7-year plan; ${n0(rt.ha1)} hectares in Phase 1 and ${n0(rt.ha1 + rt.ha2)} over the plan${rt.a1 + rt.a2 ? `; ${n0(rt.a1)} animals in Phase 1 and ${n0(rt.a1 + rt.a2)} over the plan` : ""}.` : "",
         topCats ? `Largest categories by 7-year total: ${topCats}.` : "",
         topTags ? `Largest tag shares of Phase 1 cost: ${topTags}.` : "",
       ].filter(Boolean).join("\n"),
@@ -187,7 +213,8 @@ export async function publishSnapshot(id: string, actor: Actor, action: "publish
   const snap = await getSnapshot(id);
   if (!snap) throw new Error("That snapshot doesn't exist.");
   if (snap.meta.status === "published") throw new Error("That snapshot is already live.");
-  const { passages, skipped } = buildPassages(snap.data);
+  if (action === "publish" && !snap.reach) throw new Error("This copy has no reach figures from the live landscape sheets. Use “Update from sheet” again.");
+  const { passages, skipped } = buildPassages(snap.data, snap.reach);
   const vectors = await embedDocuments(passages.map((p) => `${p.context}\n\n${p.text}`));
   const before = await loadPublished();
 
@@ -201,7 +228,7 @@ export async function publishSnapshot(id: string, actor: Actor, action: "publish
     await tx.execute(sql`DELETE FROM "cat".chunks WHERE source_kind = 'intervention'`);
     for (let i = 0; i < passages.length; i += 50) {
       const values = passages.slice(i, i + 50).map((p, j) => sql`(
-        'intervention', ${p.ref}, ${p.slug}, ${i + j}, 'budget', ${p.text}, ${p.context},
+        'intervention', ${p.ref}, ${p.slug}, ${i + j}, ${p.ref.endsWith(":summary") ? "summary" : "budget"}, ${p.text}, ${p.context},
         ${Math.ceil(p.text.length / 4)}, true, ${toVectorLiteral(vectors[i + j])}::vector, ${EMBED_MODEL})`);
       await tx.execute(sql`
         INSERT INTO "cat".chunks (source_kind, source_ref, landscape_slug, chunk_index, kind, text, context,
@@ -210,11 +237,11 @@ export async function publishSnapshot(id: string, actor: Actor, action: "publish
     }
   });
 
-  const after = summarize(snap.data);
+  const after = summarize(snap.data, snap.reach);
   await writeAudit({
     actorUserId: actor.userId, actorEmail: actor.email, action: `phase1.${action}`, entityType: "phase1_snapshot", entityId: id,
     meta: {
-      lines: after.lines, total_cost: after.totalCost, phase1_all: after.allPhase1, net_grant_pct: after.netGrant, passages: passages.length,
+      lines: after.lines, total_cost: after.totalCost, phase1_all: after.allPhase1, net_grant_pct: after.netGrant, households: after.households, passages: passages.length,
       previous: before ? { id: before.meta.id, lines: before.meta.line_count } : null, skipped_landscapes: skipped,
     },
   });
@@ -232,42 +259,4 @@ export function refreshPages() {
   } catch {
     /* scripts: the cache expires on its own within the hour */
   }
-}
-
-/* ---------- Per-landscape totals for the public pages ---------- */
-
-export type LandscapeLineTotals = {
-  lines: number;
-  total: number; govt: number; community: number; investment: number;
-  phase1: number;
-  byCategory: { category: string; total: number; investment: number; lines: number }[];
-  byTheme: { theme: string; total: number }[];
-};
-
-/** 7-year and Phase 1 totals for one Hub landscape from the published snapshot, or null if it isn't covered. */
-export async function landscapeLineTotals(slug: string): Promise<LandscapeLineTotals | null> {
-  const snap = await getPublishedSnapshot();
-  if (!snap) return null;
-  const mine = snap.data.lines.rows.filter((r) => SHEET_TO_SLUG[String(r.Landscape)] === slug);
-  if (!mine.length) return null;
-  const n = (r: LineRow, k: string) => Number(r[k] || 0);
-  const cats = new Map<string, { category: string; total: number; investment: number; lines: number }>();
-  const themes = new Map<string, number>();
-  for (const r of mine) {
-    const c = String(r.Category || "Uncategorised");
-    const x = cats.get(c) ?? { category: c, total: 0, investment: 0, lines: 0 };
-    x.total += n(r, "Total Cost (Rs)"); x.investment += n(r, "Total Investment Required (Rs)"); x.lines += 1;
-    cats.set(c, x);
-    const t = String(r["Thematic Investment"] || "Unassigned");
-    themes.set(t, (themes.get(t) ?? 0) + n(r, "Total Cost (Rs)"));
-  }
-  const sum = (k: string) => mine.reduce((t, r) => t + n(r, k), 0);
-  const themeNo = (t: string) => parseInt(t.replace(/^\D+/, ""), 10) || 999;
-  return {
-    lines: mine.length,
-    total: sum("Total Cost (Rs)"), govt: sum("Total Govt (Rs)"), community: sum("Total Community (Rs)"), investment: sum("Total Investment Required (Rs)"),
-    phase1: sum("Phase 1 Cost (Rs)"),
-    byCategory: [...cats.values()].sort((a, b) => b.total - a.total),
-    byTheme: [...themes].map(([theme, total]) => ({ theme, total })).sort((a, b) => themeNo(a.theme) - themeNo(b.theme)),
-  };
 }
