@@ -42,16 +42,16 @@ const toSnapshot = (r: Raw): Snapshot => ({
 
 /** The published snapshot, read straight from the database (scripts and admin pages). */
 export async function loadPublished(): Promise<Snapshot | null> {
-  const r = rows<Raw>(await db.execute(sql`SELECT ${META}, landscapes, lines, reach FROM "cat".phase1_snapshots WHERE status = 'published' LIMIT 1`))[0];
+  const r = rows<Raw>(await db.execute(sql`SELECT ${META}, landscapes, lines, to_jsonb(s) -> 'reach' AS reach FROM "cat".phase1_snapshots s WHERE status = 'published' LIMIT 1`))[0];
   return r ? toSnapshot(r) : null;
 }
 
 /** The live (published) snapshot. Cached until a publish or restore. */
-export const getPublishedSnapshot = unstable_cache(loadPublished, ["phase1-published-v1"], { tags: [PHASE1_TAG], revalidate: 3600 });
+export const getPublishedSnapshot = unstable_cache(loadPublished, ["phase1-published-v2"], { tags: [PHASE1_TAG], revalidate: 3600 });
 
 export async function getSnapshot(id: string): Promise<Snapshot | null> {
   if (!UUID.test(id)) return null;
-  const r = rows<Raw>(await db.execute(sql`SELECT ${META}, landscapes, lines, reach FROM "cat".phase1_snapshots WHERE id = ${id}::uuid`))[0];
+  const r = rows<Raw>(await db.execute(sql`SELECT ${META}, landscapes, lines, to_jsonb(s) -> 'reach' AS reach FROM "cat".phase1_snapshots s WHERE id = ${id}::uuid`))[0];
   return r ? toSnapshot(r) : null;
 }
 
