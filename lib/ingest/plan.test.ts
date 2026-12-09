@@ -2,7 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { GOOGLE_DOC } from "./drive";
 import type { DriveFile } from "./drive";
-import { isReportName, planFinalFolder } from "./plan";
+import { factsheetSlug, isReportName, planFinalFolder } from "./plan";
+import { checkFactsheetLandscape, WrongLandscapeError } from "./factsheet-check";
 
 test("report names that match", () => {
   for (const n of ["Dantewada_LIP", "Patratu LIP_", "Dharashiv LIP ", "Vempalli  25-08-2026 Report.docx", "Khatarshnong LIP", "Ahwa 25-08-2026 Report.docx"])
@@ -37,4 +38,35 @@ test("a revised report replaces the August report; a non-matching name is left u
   assert.equal(plan.reports.length, 1);
   assert.equal(plan.reports[0].current.name, "Dantewada_LIP");
   assert.deepEqual(plan.unmatched, ["Final folder/Landscape report - final/New updated reports/Dantewada Old LIP"]);
+});
+
+test("factsheet names that match", () => {
+  const cases: [string, string][] = [
+    ["Patratu_Factsheet_vf.docx", "patratu"], ["Mau Factsheet_vf.docx", "mau"], ["Dharashiv Factsheet_.docx", "dharashiv"],
+    ["Vemaplli Factsheet.docx", "vempalli"], ["Khasi factsheet.docx", "khatarshnong-laitkroh"], ["Ahwa factsheet_.docx", "ahwa"],
+    ["Rajnagar factsheet", "rajnagar"],
+  ];
+  for (const [n, slug] of cases) assert.equal(factsheetSlug(n), slug, n);
+});
+
+test("factsheet names that don't match", () => {
+  for (const n of ["Patratu draft factsheet.docx", "Factsheet.docx", "Notes factsheet", "Patratu LIP", "Patratu factsheet.pdf", "xMau Factsheet"])
+    assert.equal(factsheetSlug(n), undefined, n);
+});
+
+test("only files directly in 'Landscape factsheets - final' are factsheets", () => {
+  const plan = planFinalFolder([
+    doc("Mau Factsheet_vf.docx", ["Final folder", "Landscape factsheets - final"]),
+    doc("Patratu_Factsheet_vf.docx", ["Final folder", "Elsewhere"]),
+  ]);
+  assert.deepEqual(plan.factsheets.map((f) => f.slug), ["mau"]);
+});
+
+test("a file holding another landscape's factsheet is refused", () => {
+  assert.throws(
+    () => checkFactsheetLandscape("ahwa", "LANDSCAPE FACT SHEET Khasi (Khatarshnong Laitkroh) Landscape 40 villages of Khatarshnong Laitkroh Block"),
+    WrongLandscapeError,
+  );
+  assert.doesNotThrow(() => checkFactsheetLandscape("patratu", "PATRATU LANDSCAPE Patratu Block, Ramgarh District, Jharkhand"));
+  assert.doesNotThrow(() => checkFactsheetLandscape("khatarshnong-laitkroh", "LANDSCAPE FACT SHEET Khasi (Khatarshnong Laitkroh) Landscape"));
 });

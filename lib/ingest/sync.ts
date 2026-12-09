@@ -6,6 +6,7 @@ import { parseDocx } from "@/lib/ingest/docx";
 import { attachPdfPages, pdfForDriveFile } from "@/lib/ingest/pdf-pages";
 import { getObjectBytes } from "@/lib/storage/r2";
 import { ingestDocumentVersion } from "@/lib/ingest/pipeline";
+import { ingestFactsheet } from "@/lib/ingest/factsheets";
 import { planFinalFolder, versionLabel } from "@/lib/ingest/plan";
 import { parseInterventionSheet, stageInterventions } from "@/lib/ingest/sheets";
 import { sendDigest, type SyncSummary } from "@/lib/notify/sync-digest";
@@ -103,6 +104,44 @@ export async function runDriveSync(opts: {
         if (e instanceof TooLargeToExport)
           summary.problems.push(`${name} report is too large for Google to export, so the current version is kept. Enabling the Google Docs API once may help: ${DOCS_API_ENABLE_URL}`);
         else summary.problems.push(`${name} report failed to sync: ${(e as Error).message.slice(0, 200)}`);
+      }
+    }
+
+    // ── Factsheets ──
+    // Final folder / "Landscape factsheets - final": one current factsheet per landscape.
+    if (!opts.only?.length) {
+      for (const f of plan.factsheets) {
+        const name = LANDSCAPES[f.slug]?.name ?? f.slug;
+        const cur = rows<{ drive_file_id: string | null; drive_modified_time: string | null }>(await db.execute(sql`
+          SELECT d.drive_file_id, v.drive_modified_time
+          FROM "cat".documents d LEFT JOIN "cat".document_versions v ON v.id = d.current_version_id
+          WHERE d.landscape_slug = ${f.slug} AND d.doc_type = 'profile'`))[0];
+        if (cur && cur.drive_file_id === f.file.id && cur.drive_modified_time
+          && new Date(cur.drive_modified_time).getTime() === new Date(f.file.modifiedTime).getTime()) continue;
+        log(`factsheet ${cur ? "changed" : "new"}: ${name} (${f.file.name})`);
+        if (opts.dryRun) { cur ? changed++ : added++; continue; }
+        try {
+          const file = await downloadFile(f.file);
+          const res = await ingestFactsheet({
+            slug: f.slug,
+            bytes: file.bytes,
+            mime: file.mime,
+            fileName: f.file.mimeType === GOOGLE_DOC ? `${f.file.name}.docx` : f.file.name,
+            modifiedTime: f.file.modifiedTime,
+            drive: { fileId: f.file.id, path: f.file.path, modifiedTime: f.file.modifiedTime, md5: f.file.md5Checksum ?? null },
+            runId: run.id,
+            log: (m) => log(m),
+          });
+          summary.costUsd += res.costUsd;
+          if (res.skipped) {
+            await db.execute(sql`UPDATE "cat".document_versions SET drive_modified_time = ${f.file.modifiedTime} WHERE id = ${res.versionId}`);
+            continue;
+          }
+          cur ? changed++ : added++;
+          summary.newVersions.push({ landscape: name, title: `${name} landscape factsheet`, label: `v${res.versionNo}`, summaryMd: res.diff?.summaryMd ?? null });
+        } catch (e) {
+          summary.problems.push(`${name} factsheet not loaded: ${(e as Error).message.slice(0, 200)}`);
+        }
       }
     }
 

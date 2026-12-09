@@ -47,7 +47,8 @@ export function LandscapeLedger(props: LedgerProps) {
   const hasMoney = props.totalCostInr != null && props.totalCostInr > 0;
   const hh = parseIndianNumber(props.households);
   const pop = parseIndianNumber(props.population);
-  const avg = hh && pop ? (pop / hh).toFixed(1) : "—";
+  // No average when population and households cover different areas (e.g. a mandal figure).
+  const avg = hh && pop && !/\(/.test(props.population) ? (pop / hh).toFixed(1) : "—";
 
   const groups: { key: string; label: string; Icon: LucideIcon; iconSrc?: string; accent: string; rows: Row[] }[] = [
     {

@@ -28,6 +28,8 @@ const REPORTS = "Landscape report - final";
 const REVISED = "New updated reports";
 const AUGUST = "Report as on 25/08/2026";
 const SHEETS_PARENT = "5.2 data - final";
+/** Landscape factsheets: Final folder / "Landscape factsheets - final" / <Landscape> factsheet.docx */
+const FACTSHEETS = "Landscape factsheets - final";
 const LIVE_SHEETS = "Live Google Sheets";
 
 /** Exact folder chain under the root: ["Final folder", a, b] -> [a, b]. */
@@ -49,10 +51,32 @@ const REPORT_NAME = new RegExp(
   "i",
 );
 
+/**
+ * A factsheet file name: a known landscape name (or the "Vemaplli" spelling
+ * used for Vempalli's file) then only "factsheet", with an optional "_vf",
+ * trailing underscores and ".docx". E.g. "Patratu_Factsheet_vf.docx",
+ * "Mau Factsheet_vf.docx", "Dharashiv Factsheet_.docx".
+ */
+const FACTSHEET_ALIASES: Record<string, string> = { vemaplli: "vempalli" };
+const FACTSHEET_NAME = new RegExp(
+  `^(${[...Object.keys(FILE_NAME_TO_SLUG), ...Object.keys(FACTSHEET_ALIASES)].join("|")})[\\s_]+fact[\\s-]?sheet(?:_vf)?_*(?:\\.docx)?$`,
+  "i",
+);
+
+/** The landscape a factsheet file name belongs to, or undefined. Exported for tests. */
+export function factsheetSlug(name: string): string | undefined {
+  const m = FACTSHEET_NAME.exec(name.trim());
+  if (!m) return undefined;
+  const k = m[1].toLowerCase();
+  return FILE_NAME_TO_SLUG[k] ?? FILE_NAME_TO_SLUG[FACTSHEET_ALIASES[k] ?? ""];
+}
+
 /** True when a file name is a landscape report name (trimmed). Exported for tests. */
 export const isReportName = (name: string): boolean => REPORT_NAME.test(name.trim());
 
-export function planFinalFolder(files: DriveFile[]): { reports: ReportPlan[]; sheets: SheetPlan[]; unmatched: string[] } {
+export type FactsheetPlan = { slug: string; file: DriveFile };
+
+export function planFinalFolder(files: DriveFile[]): { reports: ReportPlan[]; sheets: SheetPlan[]; factsheets: FactsheetPlan[]; unmatched: string[] } {
   const unmatched: string[] = [];
   const reports = new Map<string, ReportPlan>();
   for (const f of files) {
@@ -74,9 +98,18 @@ export function planFinalFolder(files: DriveFile[]): { reports: ReportPlan[]; sh
     if (slug) sheets.push({ slug, file: f });
     else unmatched.push(f.path);
   }
+  const factsheets = new Map<string, FactsheetPlan>();
+  for (const f of files) {
+    if (!inFolder(f, FACTSHEETS) || (f.mimeType !== DOCX && f.mimeType !== GOOGLE_DOC)) continue;
+    const slug = factsheetSlug(f.name);
+    if (!slug) { unmatched.push(f.path); continue; }
+    const cur = factsheets.get(slug);
+    if (!cur || new Date(f.modifiedTime) > new Date(cur.file.modifiedTime)) factsheets.set(slug, { slug, file: f });
+  }
   return {
     reports: [...reports.values()].sort((a, b) => a.slug.localeCompare(b.slug)),
     sheets: sheets.sort((a, b) => a.slug.localeCompare(b.slug)),
+    factsheets: [...factsheets.values()].sort((a, b) => a.slug.localeCompare(b.slug)),
     unmatched,
   };
 }

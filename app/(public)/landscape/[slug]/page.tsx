@@ -19,6 +19,8 @@ import { LandscapeAnchorPartner } from "@/components/landscape/LandscapeAnchorPa
 import { LandscapeFieldRecord } from "@/components/landscape/LandscapeFieldRecord";
 import { LandscapeInterventions } from "@/components/landscape/LandscapeInterventions";
 import { LandscapePriorities } from "@/components/landscape/LandscapePriorities";
+import { LandscapeFacts } from "@/components/landscape/LandscapeFacts";
+import { LANDSCAPE_FACTSHEETS } from "@/lib/data/landscape-factsheets";
 
 // ISR: cache the rendered page at the edge (revalidate every 5 min). These
 // pages read DB data only (no per-request searchParams/cookies/headers), so
@@ -313,6 +315,9 @@ export default async function LandscapeDetailPage({ params }: Props) {
       </section>
       </div>
 
+      {/* DETAIL — the factsheet's tables: people, climate, land use, ecosystems, landholdings */}
+      <LandscapeFacts slug={slug} landscapeName={p.name} />
+
       {/* PRIORITIES — the strategic direction (fact-sheet priorities), following
           the context + challenges they respond to */}
       <LandscapePriorities slug={slug} landscapeName={p.name} />
@@ -327,6 +332,9 @@ export default async function LandscapeDetailPage({ params }: Props) {
 
       <div className="max-w-page mx-auto px-5 sm:px-7 lg:px-10">
         <footer className="mt-16 lg:mt-20 pt-6 border-t border-line font-mono text-[11px] uppercase tracking-[0.16em] text-muted flex flex-wrap gap-x-8 gap-y-2">
+          {LANDSCAPE_FACTSHEETS[slug] ? (
+            <span>Source · CAT landscape factsheet, December 2026; budget figures from the Phase 1 sheet</span>
+          ) : (
           <span>
             Source ·{" "}
             <a
@@ -338,6 +346,7 @@ export default async function LandscapeDetailPage({ params }: Props) {
               CAT Landscape Profiles, Feb 2026 ↗
             </a>
           </span>
+          )}
         </footer>
       </div>
     </article>

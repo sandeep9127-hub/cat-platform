@@ -51,6 +51,21 @@ const NAME_TO_SLUG: Record<string, string> = {
   "knowledge building": "technical-assistance",
   agritech: "technical-assistance",
   "other livelihood sources": "market",
+  // Domain names used in the December 2026 landscape factsheets.
+  livestock: "livestock",
+  "nrm community": "nrm",
+  "nrm private": "nrm",
+  "forestry, ntfp & biodiversity": "forestry-ntfp",
+  "nutrition & fisheries": "nutrition",
+  "post-harvest, markets & technology": "market",
+  "post-harvest, processing, markets & ecotourism": "market",
+  "institutions & capacity building": "technical-assistance",
+  institutional: "technical-assistance",
+  "rural enterprise incubation": "market",
+  "common services for all value chains": "technical-assistance",
+  "technical assistance-1": "technical-assistance",
+  "technical assistance-2": "technical-assistance",
+  "technical assistance": "technical-assistance",
 };
 
 function slugFor(name: string): string {
@@ -119,6 +134,8 @@ export function LandscapeInterventions({
     }
   }
 
+  const single = groups.length === 1;
+
   const renderCard = (g: (typeof groups)[number], k: string) => {
     const sg = slugFor(g.category);
     const illustration = ILLUSTRATION_BY_SLUG[sg];
@@ -151,9 +168,12 @@ export function LandscapeInterventions({
               <RaisedCount n={g.items.length} srLabel={`, ${g.items.length} interventions`} />
             </h3>
           </div>
-          <ul className="list-none p-0 m-0 flex flex-col">
+          <ul className={"list-none p-0 m-0 " + (single ? "lg:columns-2 lg:gap-10" : "flex flex-col")}>
             {g.items.map((it, i) => (
-              <li key={it.title + i} className={i > 0 ? "pt-3 mt-3 border-t border-line/70" : ""}>
+              <li
+                key={it.title + i}
+                className={(single ? "break-inside-avoid pb-3 mb-3 border-b border-line/70" : i > 0 ? "pt-3 mt-3 border-t border-line/70" : "")}
+              >
                 <p className="font-sans text-[14px] font-semibold text-deep-teal leading-snug">{it.title}</p>
                 {it.body && (
                   <p className="font-sans text-[13px] text-ink-soft leading-[1.55] mt-1">{it.body}</p>
@@ -175,17 +195,21 @@ export function LandscapeInterventions({
             What the plan does on the ground
           </h2>
           <p className="font-sans text-[15px] text-ink-soft leading-[1.55] mt-3 max-w-[60ch]">
-            Priority interventions from the {landscapeName} Landscape Investment Plan, grouped by theme.
+            Priority interventions from the {landscapeName} Landscape Investment Plan{single ? "." : ", grouped by theme."}
           </p>
         </div>
         <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted pb-1.5">
           <strong className="text-deep-teal text-[13px] font-semibold tabular-nums">{total}</strong> interventions
-          <span className="text-line"> · </span>
-          {groups.length} themes
+          {single ? null : <span className="text-line"> · </span>}
+          {single ? null : <>{groups.length} themes</>}
         </p>
       </div>
 
       <div ref={wrapRef}>
+        {single ? (
+          renderCard(groups[0], "s0")
+        ) : (
+        <>
         {/* Desktop: balanced two-column masonry (tight packing, aligned tops) */}
         <div className="hidden lg:grid grid-cols-2 gap-5 items-start">
           <div className="flex flex-col gap-5">{colA.map((g, i) => renderCard(g, `a${i}`))}</div>
@@ -195,6 +219,8 @@ export function LandscapeInterventions({
         <div className="flex flex-col gap-5 lg:hidden">
           {groups.map((g, i) => renderCard(g, `m${i}`))}
         </div>
+        </>
+        )}
       </div>
     </section>
   );

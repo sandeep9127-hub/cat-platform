@@ -3,6 +3,10 @@
  * Profiles: Agroecological Pathways from Eleven Landscapes" booklet (May 2026),
  * the "Important Landscape Interventions" section of each landscape's spread.
  *
+ * For ten landscapes the lists now come from the CAT landscape factsheets of
+ * December 2026 (domain, intervention and description as printed; Khasi and
+ * Rajnagar list interventions without domains, shown as one list).
+ *
  * Editorial truth: do not paraphrase. Category names are kept as printed; the
  * UI maps each to the nearest CAT intervention category for its icon + colour.
  */
@@ -78,44 +82,66 @@ export const LANDSCAPE_INTERVENTIONS: Record<string, InterventionGroup[]> = {
     {
       category: "Agriculture, Horticulture & Agroforestry",
       items: [
-        { title: "Poly-cropping & Rice Fallow", body: "Transition from monocultures to pulse, millet, and turmeric-based poly-cropping, introducing short-duration Rabi pulses in rice fallows to optimise residual moisture and cropping intensity." },
-        { title: "Bio Resource Centres", body: "Build a self-enabling local ecosystem for bio-input production, ensuring chemical-free farming and input self-sufficiency." },
-        { title: "Organic Value Chains", body: "Facilitate organic certification for niche markets and institutional supply, along with organic vegetable clusters and fruit orchards (Cashew, Mango, Banana) for year-round income and nutrition." },
+        { title: "Crop Intensification", body: "Millets, Pulses and Oilseeds: Poly-cropping of pulses, little millet and oilseeds on 1,865 ha in place of single-crop uplands." },
+        { title: "Rice-Fallow Cultivation", body: "Green Gram and Bengal Gram: Short-duration rabi pulses on 531 ha of rice fallows, using residual soil moisture." },
+        { title: "Turmeric Intensification through Poly-cropping", body: "Turmeric-based poly-cropping on 460 ha." },
+        { title: "Breeder Seed Model and Indigenous Seed System", body: "A 25-acre seed production and processing unit, run through the FPO, to conserve and multiply indigenous landraces." },
+        { title: "Soil Health", body: "Pre-Monsoon Dry Sowing and Green Manuring: 2,325 ha covered to build soil organic matter." },
+        { title: "Bio-Manure Centres (Enterprise Model)", body: "10 entrepreneur-run centres, two in each Gram Panchayat, for local bio-input supply." },
+        { title: "Household Vermicompost Units", body: "1,997 households." },
+        { title: "Organic Certification through PGS", body: "2,325 ha under Participatory Guarantee System certification for premium markets." },
+        { title: "Organic Vegetable Clusters", body: "300 ha of cluster-based organic vegetable cultivation." },
+        { title: "Nutrition Gardens", body: "1,597 households, with women as the target group, for household dietary diversity." },
+      ],
+    },
+    {
+      category: "Forestry & NTFP",
+      items: [
+        { title: "Silvicultural Agroforestry", body: "Nurseries and Plantation: 500 ha of fruit and multipurpose trees on uplands, supplied by 3 nurseries of quality planting material." },
       ],
     },
     {
       category: "Natural Resource Management",
       items: [
-        { title: "Silvicultural Agroforestry on Uplands", body: "Rejuvenate degraded forests using farmer-preferred species for fuel and fodder, supported by community nurseries to provide a local supply of high-quality planting materials." },
-        { title: "Water & Watershed", body: "Harness mountain streams via gravity-flow and solar-lift irrigation. Implement ridge-to-valley measures (contour bunds, trenches, farm ponds) to control erosion and enhance groundwater recharge." },
-        { title: "Integrated Ponds", body: "Transform farm ponds into integrated units to optimise water utilisation and support allied production systems." },
+        { title: "Pipe-Based Diversion Irrigation and Micro-Irrigation", body: "125 units of solar lift and stream-based diversion irrigation from springs and streams." },
+        { title: "Solar Energy Water Carts", body: "19 mobile solar carts for water access." },
+        { title: "Community Micro-River Lift Projects", body: "100 community lift irrigation projects with 5 HP electric or solar pumps." },
       ],
     },
     {
       category: "Livestock Management",
       items: [
-        { title: "Integrated Backyard Farming", body: "Combine poultry, small ruminants, and vegetables at the household level to diversify income, recycle nutrients." },
-        { title: "Health & Housing", body: "Train “Prani Mitras” for decentralised veterinary care. Construct improved goat shelters." },
+        { title: "Multi-Layer Integrated Backyard Farms", body: "2,068 household farms combining poultry, small ruminants, vegetables and fodder." },
+        { title: "Goat Shelter Development and Feed Management", body: "2,567 low-cost goat shelters." },
+        { title: "Decentralised Vaccination System", body: "A community animal health cadre with vaccine storage units, carriers and clinical kits." },
+        { title: "Indigenous Poultry Brooding Unit", body: "2 brooding units to supply healthy chicks to backyard rearers." },
       ],
     },
     {
-      category: "Institutional Strengthening",
+      category: "Fisheries",
       items: [
-        { title: "Build FPO Capacity", body: "For aggregation, processing, and collective marketing. Support entrepreneur-run Bio-Resource Centres." },
+        { title: "Integrated Farm Ponds", body: "100 farm ponds combining fish with fruit plants, vermicompost and low-cost irrigation." },
       ],
     },
     {
-      category: "Knowledge Building",
+      category: "Post-Harvest, Markets & Technology",
       items: [
-        { title: "Breeder Seed Models", body: "To conserve indigenous landraces." },
-        { title: "Agroecology Education", body: "Integrate agroecology into school curricula and lead community nutrition campaigns targeting women's groups and youth to address malnutrition and promote resilient dietary habits." },
+        { title: "Centralised Custom Hiring Centres and Farm Mechanisation", body: "5 centres, one in each Gram Panchayat." },
+        { title: "IoT Soil-Moisture and Hyperlocal Weather Advisory Network", body: "One landscape-wide network of soil-moisture and weather devices." },
+        { title: "Primary Processing", body: "Movable Units: 42 movable units for primary processing at the doorstep." },
+        { title: "Central Aggregation and Storage Infrastructure", body: "5 Gram Panchayat-level godowns managed by the FPO." },
+        { title: "Functional Pack Houses", body: "30 pack houses with collection and storage, six in each Gram Panchayat." },
+        { title: "Battery-Operated Electric Vending Carts", body: "30 carts supplied to Water User Associations for local selling." },
+        { title: "FPO Working Capital Fund", body: "Rs 120 lakh, provided as debt." },
       ],
     },
     {
-      category: "Energy & Infrastructure",
+      category: "Institutions & Capacity Building",
       items: [
-        { title: "Renewable Processing", body: "Deploy solar- or hybrid-powered units for primary processing and cold storage at local markets. Promote mobile, tractor-mounted processing units to provide essential services at the doorstep." },
-        { title: "Establish Decentralised Custom Hiring Centres", body: "Provide site-specific small equipment to reduce farm drudgery and enhance operational efficiency for smallholders and tenant farmers." },
+        { title: "Capacity Building, Exposure, IEC and Community Cadres", body: "Training and exposure for farmers, lead and master farmers, Pashu Sakhis and Krishi Sakhis." },
+        { title: "Multi-Actor Platform (MAP) and Community Leadership Programme", body: "One programme across the five Gram Panchayats." },
+        { title: "Entrepreneurship Development Programme", body: "Rs 100 lakh for youth, women and local entrepreneurs." },
+        { title: "Landscape Innovation and Recognition Fund", body: "Rs 242.50 lakh for innovations, awards and recognition." },
       ],
     },
   ],
@@ -124,56 +150,73 @@ export const LANDSCAPE_INTERVENTIONS: Record<string, InterventionGroup[]> = {
     {
       category: "Agriculture, Horticulture & Agroforestry",
       items: [
-        { title: "Integrated Organic Paddy Production Systems", body: "Enhance the productivity of 20+ indigenous paddy varieties through improved practices like SRI, line transplantation, and bio-input application while maintaining organic certification and cultural preferences." },
-        { title: "Initiating Second and Third Cropping Cycles", body: "Utilise residual soil moisture and expanded irrigation to introduce pulses (chana, moong, kulthi), oilseeds (mustard), and vegetables, breaking the rice-fallow pattern and improving soil health." },
-        { title: "Lift Irrigation", body: "Provide lift irrigation systems on rivers/streams in rainfed/water-scarce areas, enabling multiple cropping, reducing crop failure risk, and improving farm incomes." },
-        { title: "Green Manuring with Dhaincha/Sun Hemp", body: "Regenerate soil organic carbon and fertility through green manuring, reducing chemical dependency and enhancing moisture retention in upland and midland areas." },
+        { title: "Seed Systems and Vegetable Clusters", body: "Strengthen local seed and sapling systems and develop vegetable clusters to improve access to indigenous varieties, nutrition and household incomes." },
+        { title: "Bio-inputs and Shared Machinery", body: "Set up bio-input resource centres and custom hiring centres so that farmers, especially women, have low-cost organic inputs and suitable farm equipment." },
+        { title: "Tree Integration", body: "Promote fruit and multipurpose trees on uplands and private forest rights land to build long-term household assets and income." },
+        { title: "Soil Building", body: "Support green manuring with soil testing and lime/organic amendments, and NADEP compost tanks, to rebuild soil organic matter and reduce external inputs." },
       ],
     },
     {
-      category: "Natural Resource Management",
+      category: "Nutrition & Fisheries",
       items: [
-        { title: "Landscape-Level Soil & Water Conservation", body: "Control soil erosion and enhance groundwater recharge through contour bunds, check dams, farm ponds, and watershed interventions in upland and midland areas with undulating terrain." },
-        { title: "Restoration of Commons & Forest Fringes", body: "Regenerate degraded grazing lands and forest interfaces through community forest rights management, fodder plantation, and sustainable grazing practices supporting livestock livelihoods." },
+        { title: "Nutrition Gardens and Fish Production", body: "Promote homestead nutrition gardens, local processing of indigenous foods and community nutrition promotion, and support farm pond and community tank fish production, to improve diets and incomes." },
       ],
     },
     {
-      category: "Agroforestry & NTFP",
+      category: "Livestock management",
       items: [
-        { title: "Mahua Seedling Plantation & Net Provision", body: "Strengthen household livelihoods through mahua seedlings plantation on private lands and provision of nets, supporting culturally significant NTFP collection." },
-        { title: "NTFP Value Addition & Processing", body: "Enhance income from mahua (flower/seed), tamarind, and tendu leaves through processing units, quality improvement, and market linkages via Bhoomgaadi FPC, benefiting households engaged in NTFP collection." },
+        { title: "Cattle Sheds and Small Ruminant Support", body: "Support households with improved cattle sheds, with urine collection for bio-inputs, and with goat management to strengthen livestock incomes." },
+        { title: "Poultry, Breed Improvement and Animal Health", body: "Promote backyard poultry and breed improvement units, and strengthen animal health services through Pashu Sakhis, vaccine storage and kits." },
       ],
     },
     {
-      category: "Livestock Management",
+      category: "Natural resource management",
       items: [
-        { title: "Strengthening Small Ruminant & Cattle Management", body: "Support households rearing goats and cattle through improved breeds, veterinary services, fodder development, and cattle shed improvements, with urine collection for bio-inputs." },
-        { title: "Azolla Cultivation for Livestock Fodder", body: "Address fodder scarcity by cultivating Azolla as a protein-rich livestock feed, reducing grazing pressure on commons and supporting year-round livestock nutrition." },
+        { title: "Irrigation on Private Land", body: "Support efficient irrigation through lift, drip and sprinkler systems to enable a second crop." },
+        { title: "Soil and Water Conservation on Commons", body: "Treat common lands with soil and water conservation works and build community irrigation sources to control erosion and recharge groundwater." },
       ],
     },
     {
-      category: "Nutrition",
+      category: "Forestry, NTFP & Biodiversity",
       items: [
-        { title: "Promotion of Nutri-Millets & Vegetable Cultivation", body: "Address household nutritional insecurity by promoting the cultivation of traditional millets (kodo, kutki, ragi) and vegetables in upland areas and baadi plots for consumption and market sale." },
+        { title: "Forest Regeneration and NTFP Plantation", body: "Support community-led forest regeneration and households with mahua and other NTFP plantations, backed by sustainable management practices." },
+        { title: "NTFP Harvesting and Value Addition", body: "Improve income from mahua and other NTFPs through better harvesting tools, drying and storage, solar dryers and simple household processing." },
+        { title: "Biodiversity Documentation", body: "Document local varieties, breeds and habitats, and set up a crop diversity block to guide conservation and planting choices." },
       ],
     },
     {
-      category: "Market Development",
+      category: "Post-harvest, Processing, Markets & Ecotourism",
       items: [
-        { title: "Post-Harvest Infrastructure & Cold Storage", body: "Reduce post-harvest losses and distress sales by establishing dry godowns, cold storage facilities, and drying yards for horticultural produce and paddy." },
+        { title: "Aggregation, Storage and Processing", body: "Strengthen Bhoomgaadi FPC through value addition and warehousing facilities to reduce post-harvest losses and improve price realisation." },
+        { title: "Certification and Market Linkages", body: "Support group certification, a weekly haat for organic produce, and market research and buyer linkages to improve value capture." },
+        { title: "Community Homestay", body: "Pilot one community-owned agri/eco-tourism homestay linked to local food, agroecological farms and tribal culture." },
       ],
     },
     {
-      category: "Institutional Strengthening",
+      category: "Energy",
       items: [
-        { title: "Strengthening Bhoomgaadi FPC & Market Linkages", body: "Build the capacity of Bhoomgaadi FPC for aggregation, processing, and marketing of organic produce supported by godowns, processing infrastructure, and certification support." },
-        { title: "Women-led Bio-Resource Centres (BRCs)", body: "Establish community-owned enterprises managed by SHG members for the production and sale of bio-inputs (Jeevamrit, neem oil, compost), ensuring the availability of low-cost organic inputs at the village level." },
+        { title: "Household Biogas", body: "Install biogas units in livestock-owning households for clean cooking fuel, less drudgery for women, and slurry for soil enrichment." },
+      ],
+    },
+    {
+      category: "Institutional strengthening",
+      items: [
+        { title: "Producer Institutions and Working Capital", body: "Strengthen Bhoomgaadi FPC and women-led SHGs through market research, business development and a working-capital credit line for aggregation and enterprise." },
+        { title: "Multi-Actor Platform", body: "Bring community leaders and stakeholders together to adapt the plan and take priorities forward." },
+        { title: "Innovation and Recognition Fund", body: "Support emerging innovations, awards and recognition, and learning events identified during implementation." },
       ],
     },
     {
       category: "Knowledge Building",
       items: [
-        { title: "Strengthening Jaivik Karyakartas Network", body: "Expand the cadre of community resource persons providing last-mile technical support, training farmers on agroecological practices, and facilitating adoption across 60 villages." },
+        { title: "Community Cadres and Capacity Building", body: "Train a cadre of Krishi Sakhis, Pashu Sakhis and biodiversity volunteers, supported by exposure visits, to provide last-mile advice." },
+        { title: "Climate Information and Advisory", body: "Provide weather and crop advisories to farmers and run awareness campaigns to support agroecological practices and climate risk management." },
+      ],
+    },
+    {
+      category: "Rural Enterprise Incubation",
+      items: [
+        { title: "Entrepreneurship Programme", body: "Support women, youth and community-based businesses through training, mentoring and market linkages." },
       ],
     },
   ],
@@ -182,107 +225,121 @@ export const LANDSCAPE_INTERVENTIONS: Record<string, InterventionGroup[]> = {
     {
       category: "Agriculture, Horticulture & Agroforestry",
       items: [
-        { title: "Climate-Resilient Cropping", body: "Shift from soybean–sugarcane monocultures to millet–pulse–oilseed intercropping on black cotton soils to reduce external input dependence, mitigate weather risks, and stabilise yields." },
-        { title: "Community Seed Banks", body: "Conserve indigenous landraces through local seed banks to ensure timely access to adapted varieties and reduce dependence on external markets." },
-        { title: "Tree Integration", body: "Promote fruit and multipurpose trees on farm bunds and homesteads to build long-term livelihood assets and enhance year-round biomass availability." },
-      ],
-    },
-    {
-      category: "Natural Resource Management",
-      items: [
-        { title: "Soil Organic Carbon (SOC) Restoration", body: "Rebuild soil structure and moisture-holding capacity by scaling composting, crop-residue retention, and green manuring, while replacing chemical inputs with on-farm bio-inputs." },
-        { title: "Water Security & Budgeting", body: "Maintain watershed structures (check dams, ponds) and implement village-level water budgeting to protect semi-critical aquifers and align crop plans with water availability." },
-      ],
-    },
-    {
-      category: "Livestock Management",
-      items: [
-        { title: "Small Ruminant & Poultry Systems", body: "Enhance cash incomes through Pashu Sakhi-led health services, improved housing, and preventive care for goats and backyard poultry." },
-        { title: "Fodder & Housing", body: "Address chronic scarcity via rainfed fodder on bunds and common lands. Upgrade cattle sheds to enable systematic collection of urine and dung for circular nutrient management." },
+        { title: "Climate-Resilient Cropping", body: "Promote millet and pulse-based intercropping and regenerative practices on major crops to reduce input dependence, mitigate weather risks, and stabilise yields." },
+        { title: "Seed Systems", body: "Improve access to drought-tolerant and indigenous varieties through seed kits and community seed banks, reducing dependence on external markets." },
+        { title: "Bio-inputs and Shared Machinery", body: "Make local bio-inputs and farm machinery available through community-managed centres to lower costs and drudgery." },
+        { title: "Tree Integration", body: "Promote fruit and multipurpose trees on private land to build long-term livelihood assets and biomass." },
       ],
     },
     {
       category: "Nutrition",
       items: [
-        { title: "Women-led One-Acre Model", body: "Enable women farmers to manage diversified plots with cereals, pulses, and vegetables to secure household nutrition and reduce market dependence." },
+        { title: "Homestead Nutrition Gardens", body: "Support households, especially women and landless families, to grow fruit and vegetables for better nutrition." },
+      ],
+    },
+    {
+      category: "Livestock management",
+      items: [
+        { title: "Small Ruminant & Poultry Systems", body: "Enhance cash incomes through Pashu Sakhi-led health services, breed improvement, and goat and backyard poultry units." },
+        { title: "Fodder & Housing", body: "Address fodder scarcity through fodder development and community fodder banks, and upgrade animal housing." },
+      ],
+    },
+    {
+      category: "Natural resource management",
+      items: [
+        { title: "Soil Organic Carbon (SOC) Restoration", body: "Rebuild soil structure and moisture-holding capacity through composting, residue retention and green manuring, replacing chemical inputs with on-farm bio-inputs." },
+        { title: "Water Security & Budgeting", body: "Treat common lands, adopt micro-irrigation and implement village water budgeting to align crop plans with water availability." },
+      ],
+    },
+    {
+      category: "Biodiversity",
+      items: [
+        { title: "People's Biodiversity Register", body: "Document local varieties, breeds and habitats through village committees to guide conservation and planting choices." },
       ],
     },
     {
       category: "Post-harvest, Processing & Markets",
       items: [
-        { title: "Village-level Value Addition", body: "Establish FPO-led facilities for cleaning, grading, and small-scale processing (e.g., dal milling) to reduce post-harvest losses and improve price realisation." },
+        { title: "Aggregation, Storage and Processing", body: "Establish FPO and women's group-led facilities for aggregation, storage and small-scale processing to reduce losses and improve price realisation." },
+        { title: "Certification and Market Linkages", body: "Support group certification and buyer linkages to improve value capture for agroecological produce." },
       ],
     },
     {
       category: "Energy",
       items: [
-        { title: "Clean Energy & Biogas", body: "Introduce biogas units for cooking and slurry-based nutrient management to reduce women's drudgery and fuelwood use." },
+        { title: "Clean Energy & Biogas", body: "Introduce biogas units, village slurry pits and small-scale solar for farm and household use to reduce drudgery, fuelwood use and energy costs." },
+        { title: "Technology and Equipment Centres", body: "Set up a bio-input resource centre and a custom hiring centre to give farmers access to bio-inputs and farm and livestock machinery." },
+        { title: "Processing and Cold Chain", body: "Support FPO and women-led cooling, processing and value addition of crop and livestock produce, and equipment for community animal health services." },
       ],
     },
     {
-      category: "Institutional Strengthening",
+      category: "Institutional strengthening",
       items: [
-        { title: "Strengthening women-led institutions", body: "To strengthen women-led SHGs, Sakhis, and FPOs to advance agroecology and improve smallholder incomes through collective action." },
+        { title: "Producer Groups and Local Governance", body: "Strengthen women-led SHGs, producer groups and FPOs, and Gram Panchayats and village NRM committees, to link plans with schemes and credit." },
+        { title: "Multi-Actor Platform", body: "Bring community leaders and stakeholders together to adapt the plan and take priorities forward." },
       ],
     },
     {
       category: "Knowledge Building",
       items: [
-        { title: "Livelihood and Agroecology Service Centres", body: "Establish Livelihood and Agroecology Service Centres to provide decentralised technical support through trained women and youth para-professionals linked to KVK, ATMA, and PoCRA." },
-        { title: "Rural Finance and Risk Mitigation", body: "Improve access to affordable credit and climate-risk insurance through KCC, SHGs, and FPOs, supported by financial literacy and digital systems." },
+        { title: "Capacity Building and Extension", body: "Build farmer field schools and a cadre of Krishi Sakhis and Pashu Sakhis, backed by a landscape service centre for decentralised support." },
+        { title: "Climate Information and e-PRA", body: "Use village mapping and weather information to support advisories and Gram Panchayat planning." },
+      ],
+    },
+    {
+      category: "Rural Enterprise Incubation",
+      items: [
+        { title: "Entrepreneurship Programme", body: "Support women and youth to start and run agroecology-based enterprises through training and handholding." },
       ],
     },
   ],
 
   "khatarshnong-laitkroh": [
     {
-      category: "Agriculture, Horticulture & Agroforestry",
+      category: "Interventions",
       items: [
-        { title: "Forming a pool of barefoot agroecology researchers from local youth", body: "To generate evidence and support community-led transformation." },
-        { title: "Deeper study of the three Indigenous food systems (bun, jhum, bri) across 96 villages", body: "To document practices, changes, costs, yields, and millet diversity, and to inform interventions." },
-        { title: "Forming Agroecology Learning Circles (ALCs) in all 96 villages", body: "To co-create, test and document agroecological solutions with farmers." },
-        { title: "Setting up an International Training Centre on Agroecology at Laitsohpliah", body: "A hub to promote Indigenous food systems learning, training and exchanges." },
-        { title: "Community seed banks and seed farmers", body: "For conserving indigenous seeds (including millets) and strengthening local seed systems." },
-        { title: "Creating soil health demonstration plots (0.5–1 acre bun/jhum/bri)", body: "To test and package soil-restoring practices (mulching, composting, green manures, legumes, alder, bamboo windbreaks)." },
-        { title: "Millet revival through diversified actions", body: "Testing varieties, seed conservation, farmer promotion, millet-based foods and value-added products." },
-      ],
-    },
-    {
-      category: "Natural Resource Management",
-      items: [
-        { title: "Watershed and spring-shed management", body: "Protecting community springs, contour trenches and vegetative bunds, upgrading the Laitsohpliah check dam, and enhancing recharge." },
-        { title: "Biocentric restoration and biodiversity parks", body: "For the restoration of degraded lands and community-led Landscape Management Plans (PPLMP), and enhancing eco-tourism." },
-      ],
-    },
-    {
-      category: "Livestock Management",
-      items: [
-        { title: "Integrating livestock (pigs, poultry, cattle, goats)", body: "With agroecological practices through improved composting, manure use and diversified household nutrition." },
-        { title: "Strengthening local animal health and feeding practices", body: "To improve the productivity and resilience of smallholder livestock systems." },
-      ],
-    },
-    {
-      category: "Fisheries",
-      items: [
-        { title: "Supporting small-scale aquaculture in ponds and reservoirs where feasible", body: "To promote complementary livelihoods and protein sources." },
-      ],
-    },
-    {
-      category: "Energy",
-      items: [
-        { title: "Exploring alternative energy options using biomass residues, coppicing species like Alnus", body: "To reduce unsustainable fuelwood extraction, with pilots on pelletisation and fuelwood producer groups." },
-      ],
-    },
-    {
-      category: "Institutional Strengthening",
-      items: [
-        { title: "Strengthening customary and community institutions", body: "Like Hima Sohra, Dorbar shnong, BMCs, cooperatives and forming Primary Cooperative Societies and women's cooperatives towards enhanced value addition and marketing." },
-      ],
-    },
-    {
-      category: "Knowledge Building",
-      items: [
-        { title: "Children's Dorbars, biodiversity walks, Mei-Ramew Learning Centre and online Indigenous Peoples Food Systems course", body: "To build inter-generational knowledge and pride in agroecology." },
+        { title: "Agroecological demonstration plots", body: "240 farmer-hosted plots of one acre to test and spread low-input practices in bun, jhum and home gardens." },
+        { title: "Bio-Resource Centres", body: "20 village centres producing and selling bio-inputs and advising farmers." },
+        { title: "Soil testing kits", body: "20 portable kits at the BRCs for plot-specific advice on acidity and nutrients." },
+        { title: "Custom Hiring Centres", body: "20 community-run centres renting machinery suited to small hill plots, reducing drudgery." },
+        { title: "Seed entrepreneurs", body: "40 seed keepers, mostly women, conserving and supplying indigenous varieties, including millets." },
+        { title: "Solar water pumps", body: "40 pumps for dry-season irrigation without diesel or grid power." },
+        { title: "Village storage centres", body: "40 village stores so that farmers need not sell at harvest prices." },
+        { title: "Agro-processing units", body: "Two units for millet flour, dried fruit and honey, run by producer cooperatives." },
+        { title: "Vegetable clusters with trellises", body: "250 farmers growing chayote, beans and gourds on semi-permanent trellises." },
+        { title: "Soil rejuvenation", body: "Lime, compost and green manure on 300 ha to correct acidity and rebuild fertility." },
+        { title: "Community nurseries", body: "Five nurseries supplying native planting material for restoration, fodder and pollinator gardens." },
+        { title: "Community-led forest regeneration", body: "400 ha of native planting on community land, led by BMCs and village councils." },
+        { title: "NTFP hubs", body: "Three cooperative hubs to clean, dry, grade and pack honey, bay leaf and wild pepper." },
+        { title: "Fodder development", body: "Fodder grasses, shrubs and trees in all 40 villages to cut feed costs." },
+        { title: "Pigsty retrofits", body: "160 improved pigsties for hygiene, lower disease and better manure use." },
+        { title: "Vaccine storage and Pashu Sakhis", body: "A cold store and 40 trained Pashu Sakhis providing village-level animal health care." },
+        { title: "Backyard poultry", body: "450 household units of 20 birds, mainly for women-headed and poorer households." },
+        { title: "Poultry mother units", body: "Four women-run brooding centres supplying vaccinated chicks." },
+        { title: "Community fish sanctuaries", body: "17 sanctuaries along the Umiew and other rivers and streams to protect native fish." },
+        { title: "Community homestays", body: "30 homestays offering farm visits, village walks and local food, with youth as guides." },
+        { title: "Spring protection and rejuvenation", body: "40 springs with treated recharge areas for more water in the dry season." },
+        { title: "Community farm ponds", body: "60 ponds storing monsoon runoff for dry-season irrigation." },
+        { title: "Soil conservation on private land", body: "Bunds, terraces and hedgerows on 150 ha of farmers' sloping fields." },
+        { title: "Pollinator gardens and beekeeping", body: "15 gardens of native flowering plants with community beekeeping." },
+        { title: "School meal programme with local foods", body: "Local and underused foods in meals for about 2,000 children in 40 schools." },
+        { title: "School kitchen gardens", body: "40 gardens supplying school meals and teaching children how food is grown." },
+        { title: "Micro-weather stations", body: "Six stations providing local weather data and agro-advisories." },
+        { title: "IEC and digital advisory", body: "Field guides, videos and WhatsApp advisories in Khasi." },
+        { title: "Working capital for cooperatives", body: "Bank-financed working capital for six agroecology cooperatives to buy members' produce at harvest." },
+        { title: "Revolving funds for SHG federations", body: "Revolving funds in four women's SHG federations for small enterprise loans." },
+        { title: "Weekly haat upgrades", body: "Three existing haats upgraded for direct sales of agroecological produce." },
+        { title: "Market research", body: "A study of demand, prices and channels for local products." },
+        { title: "Community café marketing", body: "Digital marketing for three community cafés serving local food." },
+        { title: "PGS-India group certification", body: "Low-cost group certification for 1,500 farmers." },
+        { title: "Multi-Actor Platform", body: "A landscape platform linking Dorbars, BMCs, CBOs and government departments for convergence." },
+        { title: "Agroecology Learning Circles", body: "Four cluster circles with 280 farmers co-creating and testing solutions." },
+        { title: "Youth Dorbars", body: "40 village youth forums on agroecology, biodiversity and food." },
+        { title: "Enterprise incubation", body: "Two cohorts of 25 entrepreneurs, with seed funding for the strongest ten." },
+        { title: "Village resource profiles and INRM plans", body: "Participatory resource maps and natural resource plans in all 40 villages." },
+        { title: "Training of individuals", body: "557 sessions for farmers, Pashu Sakhis, seed keepers, beekeepers, artisans and youth." },
+        { title: "Training of CBOs and cooperatives", body: "237 sessions on enterprise management, bookkeeping, marketing and governance." },
+        { title: "Awards, recognition and innovation", body: "Annual awards for local champions and pilots of promising innovations." },
       ],
     },
   ],
@@ -291,51 +348,100 @@ export const LANDSCAPE_INTERVENTIONS: Record<string, InterventionGroup[]> = {
     {
       category: "Agriculture, Horticulture & Agroforestry",
       items: [
-        { title: "Climate-Smart Crop Demonstration", body: "Natural farming demonstration plots with millet, pulse and vegetable diversification to improve soil health, nutrition, and farm profitability." },
-        { title: "Prakritik Krishi Kendra cum Seed Bank", body: "Women-led bio-input and seed centres to reduce input costs, restore soil biology, and to strengthen local seed sovereignty." },
-        { title: "Custom Hiring Centers", body: "Affordable farm mechanisation services to reduce drudgery, improve efficiency and enhance timely climate-adaptive cultivation." },
-        { title: "Fruit-Based Agroforestry", body: "Integrated fruit and timber systems on degraded lands for long-term income, carbon sequestration, and agrobiodiversity restoration." },
+        { title: "Floriculture and Net Shade", body: "Marigold and rose growing for the Chitrakoot temple market and protective net-shade structures for high-value, off-season vegetables." },
       ],
     },
     {
-      category: "Natural Resource Management",
+      category: "Biodiversity",
       items: [
-        { title: "Soil and Water Conservation", body: "Watershed structures to reduce erosion, recharge groundwater, stabilise production, and enable multi-season cropping." },
-        { title: "Lift Irrigation", body: "Community-managed irrigation systems to convert rainfed land into productive multi-cropped agricultural assets." },
+        { title: "Tapovan Native Tree Orchards", body: "Community native tree orchards that supply bio-input material, store carbon and restore habitat." },
+      ],
+    },
+    {
+      category: "Common services for all value chains",
+      items: [
+        { title: "Community Mobilisation and Extension", body: "Annual Kisan Sammelan, audio-visual extension van and learning materials to spread agroecological practices." },
+        { title: "Knowledge Hubs", body: "Community Resource and Learning Centres as permanent venues for training, information and documentation." },
+        { title: "Weather Monitoring and E-PRA", body: "Village rain gauges and electronic participatory rural appraisal with GIS mapping for climate-informed planning." },
+        { title: "FPO Working Capital", body: "Lump-sum working capital to strengthen the business activities of the farmer producer organisation." },
+      ],
+    },
+    {
+      category: "Energy",
+      items: [
+        { title: "Solar-Powered Systems and Custom Hiring Centres", body: "Solar drinking water, cold-press oil extraction, irrigation pumps and flour milling, and affordable farm mechanisation services, budgeted as one technology and clean energy line." },
       ],
     },
     {
       category: "Forestry & NTFP",
       items: [
-        { title: "NTFP Value Addition", body: "Community-based drying and processing of forest produce to enhance income, reduce losses, and incentivise conservation." },
+        { title: "NTFP Value Chain", body: "Community drying, grading and marketing of amla, mahua and gudmar to raise income, reduce losses and reward conservation." },
+        { title: "Bund Plantation", body: "Native trees on field bunds and boundaries for soil protection, fodder, fuelwood and carbon storage." },
       ],
     },
     {
       category: "Livestock Management",
       items: [
-        { title: "Improved Dairy Management", body: "Scientific dairy practices with improved feeding and health management to increase milk income and soil-enriching manure use." },
-        { title: "Improved Goat Rearing", body: "Low-cost housing, fodder systems and vaccination to reduce mortality and strengthen livestock-based household incomes." },
+        { title: "Animal Health Camps", body: "Vaccination, deworming and screening camps for disease prevention and higher productivity." },
+        { title: "Goat Housing", body: "Climate-resilient, low-cost sheds to reduce kid mortality and heat stress." },
+        { title: "Goatry Support", body: "Starter goat flocks for ultra-poor households for livelihood generation." },
+        { title: "Goat Resource Centre", body: "Cluster-level hub for vaccine storage, breeding support, training and market information." },
+        { title: "Pasture Restoration", body: "Restoration of village pasture with native grasses and fodder trees for fodder security and soil protection." },
       ],
     },
     {
-      category: "Processing, Value Addition and Markets",
+      category: "Market",
       items: [
-        { title: "FPO Strengthening", body: "Professionalised farmer collectives to improve aggregation efficiency, price realisation, and market-linked production." },
-        { title: "Value Addition Units", body: "Women-led processing enterprises adding value to millets, pulses, fruits and NTFPs for improved margins and shelf life." },
+        { title: "Buyer-Seller Meets", body: "Seasonal meets linking producer groups with institutional buyers for price certainty." },
+        { title: "Organic Haat", body: "Organic and agroecological produce sections in weekly markets run by women producer groups." },
+        { title: "Collection Centres and Market Study", body: "Village-level collection centres and a scoping study for better price realisation." },
       ],
     },
     {
-      category: "Institutional Strengthening",
+      category: "NRM Community",
       items: [
-        { title: "Community Resource Persons", body: "Local agroecology facilitators enabling last-mile advisory, adoption of practices, and climate-resilient farming scale-up." },
-        { title: "Women Producer Groups", body: "Strengthened women collectives to drive enterprise development, financial inclusion, and inclusive market participation." },
+        { title: "Check Dams", body: "Masonry and earthen check dams to slow runoff and recharge groundwater." },
+        { title: "Dohas", body: "Sunken ponds in drainage lines to capture runoff, recharge groundwater and support multi-season cropping." },
+        { title: "Restoration of Water Structures", body: "Rejuvenation of traditional tanks, check dams and gabions to recover lost storage and community water security." },
+        { title: "Field Bunding", body: "Contour field bunding to hold soil and moisture on sloping farmland." },
+        { title: "Community and Injection Wells", body: "New community wells for shared irrigation and injection wells to recharge groundwater." },
+        { title: "Participatory Groundwater Monitoring", body: "Observation wells that let communities track groundwater and agree extraction limits." },
       ],
     },
     {
-      category: "Knowledge Building",
+      category: "NRM Private",
       items: [
-        { title: "Farmer Field Schools", body: "Experiential learning platforms to strengthen farmer innovation, soil stewardship, and climate adaptation." },
-        { title: "Digital Extension and weather services", body: "Mobile-based advisories delivering weather, pest and market intelligence for informed and timely farm decisions." },
+        { title: "Micro-Irrigation", body: "Sprinkler systems on private farmland to raise water-use efficiency and enable extra crops." },
+      ],
+    },
+    {
+      category: "Nutrition",
+      items: [
+        { title: "Climate-Smart Crop Demonstration", body: "Natural farming demonstration plots with millet, pulse and vegetable diversification, managed by lead farmers, to improve soil health, nutrition and farm profitability." },
+        { title: "Prakritik Krishi Kendra cum Seed Bank", body: "Women-led bio-input and community seed centre to reduce input costs, restore soil biology and strengthen local seed security." },
+        { title: "Nano-Orchards", body: "Compact guava, amla and lemon orchards for small and marginal households, for nutrition and a second income stream." },
+        { title: "Climate-Resilient Vegetables", body: "Drought-tolerant gourds, beans and tubers with preservation, for year-round dietary diversity and household income." },
+        { title: "Institutional Nutrition Gardens", body: "Gardens in schools and anganwadis for experiential learning and dietary supplementation." },
+      ],
+    },
+    {
+      category: "Technical Assistance-1",
+      items: [
+        { title: "Pashu Sakhi Cadre", body: "Trained community livestock first-responders for last-mile animal care and income from services." },
+        { title: "Training of Trainers and Cadre Training", body: "Capacity building of field staff and community cadres, including training in climate-smart crop practices." },
+      ],
+    },
+    {
+      category: "Technical Assistance-2",
+      items: [
+        { title: "Women Producer Groups", body: "Women producer groups for collective production, finance and market access." },
+        { title: "Village Development Committees", body: "Strengthening of village committees for participatory planning and management of common resources." },
+        { title: "Multi-Actor Platform and Community Leadership", body: "Landscape-level platform and leadership programme that links villages, departments, markets and knowledge." },
+        { title: "Leadership Training", body: "Business and governance training for FPO board members and collection centre in-charges." },
+        { title: "Exposure Visits", body: "Study tours to successful agroecological models for farmers and community leaders." },
+        { title: "Enterprise Development", body: "Dedicated support to set up viable, environmentally friendly enterprises led by women and youth." },
+        { title: "Project Overheads and Staff", body: "Project management, administration and staffing across the project period." },
+        { title: "Innovation and Recognition Fund", body: "Landscape fund to back and recognise local innovations." },
       ],
     },
   ],
@@ -400,51 +506,78 @@ export const LANDSCAPE_INTERVENTIONS: Record<string, InterventionGroup[]> = {
     {
       category: "Agriculture, Horticulture & Agroforestry",
       items: [
-        { title: "Land shaping-based integrated farming", body: "Crops-fishery-livestock-poultry farming model to convert waterlogged paddy fields and current land area into climate-resilient agroecological production systems, improve household food and nutrition security through diversified on-farm production." },
-        { title: "Eliminating the use of chemical synthetic inputs and promoting diversification", body: "Restore soil health, improve household food & nutrition security, and enhance resilience to climatic stress." },
-        { title: "Strengthening of Community Seed Bank (CSB)", body: "To ensure timely access to climate-resilient indigenous seeds, thereby reducing vulnerability of smallholders to external seed markets." },
-        { title: "Promotion of Fruit-Bearing Trees in Homestead Land", body: "To enhance year-round access to nutrition." },
-        { title: "Improved Betel Vine Management practices", body: "Stabilise household livelihoods by reducing disease incidence, lowering input dependence, and sustaining productivity." },
+        { title: "Agroecological Transition", body: "Support households in small patches to move from chemical paddy to natural, diversified farming with indigenous seed kits and bio-inputs, guided by Krishi sakhi-led soil testing." },
+        { title: "Integrated Farming (Paddy–Fish–Duck)", body: "Convert waterlogged paddy plots through land shaping into climate-resilient integrated plots." },
+        { title: "Custom Hiring Centres", body: "Give farmers shared access to electric, solar-chargeable mini power tillers, reapers and threshers." },
       ],
     },
     {
-      category: "Natural Resource Management",
+      category: "Nutrition",
       items: [
-        { title: "Promoting farm ponds for rainwater harvesting and bunds for vegetable cultivation", body: "Improve fresh water availability, support diversified production, and reduce climate-induced risks in agriculture and allied livelihoods." },
-        { title: "Embankment protection (coastal and riverine region)", body: "Restore mangrove and coastal biodiversity, protect lives and livelihoods, and enhance ecosystem services for long-term climate proofing." },
+        { title: "Homestead Nutrition Gardens and Fruit Trees", body: "Support households, especially women, with nutrition gardens, fruit saplings and vegetables on farm-pond bunds for year-round nutrition." },
+        { title: "Community and Group Seed Banks", body: "Strengthen seed banks in each GP and village to keep climate-resilient indigenous seed in local hands." },
+        { title: "School Gardens", body: "Set up school gardens with rainwater harvesting and student Climate Cadres in schools." },
       ],
     },
     {
-      category: "Aquaculture",
+      category: "Livestock management",
       items: [
-        { title: "Promotion of polyculture pond-based fisheries — Indian Major Carp (IMC) + Small Indigenous Species (SIS)", body: "Increase the availability of fish for household consumption and enhance the resilience of homestead waterbodies." },
-        { title: "Supporting crab fattening using cage technology", body: "To diversify coastal livelihoods, generate short-cycle income, and reduce pressure on wild crab populations." },
-        { title: "Rejuvenation of the local hatchery", body: "Ensure timely access to climate-adapted, indigenous fish seeds and strengthen self-reliant, sustainable aquaculture in the landscape." },
+        { title: "Goat, Garole Sheep and Poultry", body: "Provide goats to landless and marginal households, improved goat sheds and vaccination, Garole sheep units, Desi and Kuroiler poultry, parent stock units and improved goat breed centres." },
+        { title: "Cattle Sheds and Fodder", body: "Improve cattle sheds with dung and urine collection, along with household fodder plots." },
       ],
     },
     {
-      category: "Livestock Management",
+      category: "Fisheries",
       items: [
-        { title: "Promoting improved small ruminant and poultry rearing practices", body: "Increase household nutrition, reduce mortality, and strengthen women-led livelihoods." },
-        { title: "Improving existing cattleshed", body: "Support agroecological farming with dung–urine collection, and enhance animal health." },
+        { title: "Pond Polyculture", body: "Promote Indian Major Carp and small indigenous species in homestead ponds, with nursery ponds supplying fingerlings locally." },
+        { title: "Crab Fattening and Hatchery", body: "Introduce cage-based crab fattening and rejuvenate the existing G-Plot catfish hatchery." },
       ],
     },
     {
-      category: "Energy & Infrastructure",
+      category: "Natural resource management",
       items: [
-        { title: "Introducing household biogas units", body: "To meet clean energy needs, reduce dependence on fuelwood, improve women's health, and recycle organic waste for circular farm nutrient systems." },
+        { title: "Vermicompost and Farm Ponds", body: "Set up household vermicompost units and farm ponds to replace chemical fertiliser and store rainwater." },
+        { title: "Embankment Protection", body: "Plant mangroves and multipurpose trees along coastal and riverine embankments through women-led mangrove protection groups." },
       ],
     },
     {
-      category: "Institutional Strengthening",
+      category: "Biodiversity",
       items: [
-        { title: "Strengthening women-led FPC (Alor Thikana)", body: "To support aggregation, improve market access, and enterprise sustainability that enhances livelihood stability for smallholder farmers." },
+        { title: "People’s Biodiversity Register", body: "Prepare a register for the landscape, with biodiversity planning and monitoring." },
+      ],
+    },
+    {
+      category: "Post-harvest, Processing & Markets",
+      items: [
+        { title: "Alor Thikana FPC", body: "Upgrade the women-led FPC’s warehouse, support a sales team and provide working capital." },
+        { title: "Weekly Haats", body: "Prepare a haat development plan and upgrade a haat in each GP." },
+      ],
+    },
+    {
+      category: "Energy",
+      items: [
+        { title: "Clean Energy", body: "Install household biogas plants, solar irrigation pumps for farmers, and solar-integrated grain cleaning, packaging and colour sorting machinery for the Alor Thikana FPC." },
+        { title: "Vaccine Cold Chain", body: "Set up a solar-powered vaccine cold chain with portable carriers for Pashu sakhis." },
+      ],
+    },
+    {
+      category: "Institutional strengthening",
+      items: [
+        { title: "Multi-Actor Platform", body: "Bring communities, government and other stakeholders together to anchor convergence and take the plan forward." },
+        { title: "Innovation and Recognition Fund", body: "Back emerging ideas and recognise farmers, women’s groups and community institutions." },
       ],
     },
     {
       category: "Knowledge Building",
       items: [
-        { title: "Establishment of Livelihood Service Centres (LSCs)", body: "To provide decentralised, last-mile technical support and handholding, enabling the adoption of climate-resilient and sustainable practices." },
+        { title: "Community Cadre and Farmer Field Schools", body: "Place a Krishi sakhi, Pashu sakhi and Matsya mitra in each village, plus haat CRPs, and run farmer field schools and exposure visits." },
+        { title: "Climate Advisories and IEC", body: "Provide weather and crop advisories, GP climate contingency plans, village advisory boards and IEC material in Bengali and English." },
+      ],
+    },
+    {
+      category: "Rural Enterprise Incubation",
+      items: [
+        { title: "Entrepreneurship Programme", body: "Support women, youth and community enterprises to start and run agroecology-based enterprises." },
       ],
     },
   ],
@@ -453,31 +586,19 @@ export const LANDSCAPE_INTERVENTIONS: Record<string, InterventionGroup[]> = {
     {
       category: "Agriculture, Horticulture & Agroforestry",
       items: [
-        { title: "Sustainable Rice Intensification (SRI)", body: "Transplanting young seedlings with alternate wetting-drying to increase yields, save water, reduce emissions, and improve soil health." },
+        { title: "Improved Rice (SRI, DSR or Line Transplanting)", body: "Young-seedling transplanting, direct seeding or line transplanting with alternate wetting and drying to raise yields, save water and seed, and cut methane." },
         { title: "Vegetable Clusters", body: "Organised off-season vegetable production with collective marketing for diversified income, improved nutrition, and climate-resilient livelihoods." },
-      ],
-    },
-    {
-      category: "NRM - Community",
-      items: [
-        { title: "Rainwater Harvesting", body: "Community water budgeting and harvesting structures for groundwater recharge and climate-resilient agriculture." },
-      ],
-    },
-    {
-      category: "NRM - Private",
-      items: [
-        { title: "Bio-Resource Production", body: "Women-led bio-input production to restore soil fertility and reduce chemical dependency." },
       ],
     },
     {
       category: "Forestry & NTFP",
       items: [
-        { title: "NTFP Value Addition", body: "Community processing of forest produces to increase tribal incomes and promote sustainable forest management." },
+        { title: "NTFP Value Addition", body: "Community processing of forest produces to increase tribal incomes and promotes sustainable forest management." },
         { title: "WADI Orchard Expansion", body: "Diversified orchards with intercropping for stable incomes, degraded land restoration, and carbon sequestration." },
       ],
     },
     {
-      category: "Livestock Management",
+      category: "Livestock",
       items: [
         { title: "Piggery Promotion", body: "Improved pig rearing systems for high-return livelihoods and enhanced protein nutrition." },
         { title: "Goat Rearing", body: "Scientific goat management to reduce mortality and strengthen household financial security." },
@@ -490,6 +611,19 @@ export const LANDSCAPE_INTERVENTIONS: Record<string, InterventionGroup[]> = {
       ],
     },
     {
+      category: "NRM - Private",
+      items: [
+        { title: "Bio-Resource Production", body: "Women-led bio-input production to restore soil fertility and reduce chemical dependency." },
+        { title: "Soil Reclamation", body: "Liming, bunding and organic amendments on 1,500 acres (about 600 ha; 300 acres in Phase 1, 1,200 in Phase 2) of acidic, degraded upland to restore soil and yields." },
+      ],
+    },
+    {
+      category: "NRM - Community",
+      items: [
+        { title: "Rainwater Harvesting", body: "Community water budgeting and harvesting structures for groundwater recharge and climate-resilient agriculture." },
+      ],
+    },
+    {
       category: "Biodiversity",
       items: [
         { title: "Biodiversity Registers", body: "Community documentation of agrobiodiversity to conserve traditional varieties and strengthen stewardship." },
@@ -499,12 +633,11 @@ export const LANDSCAPE_INTERVENTIONS: Record<string, InterventionGroup[]> = {
       category: "Market",
       items: [
         { title: "FPO Strengthening", body: "Strengthening farmer collectives for aggregation, improved price realisation, and better market access." },
-        { title: "Solar Cold Storage", body: "Solar-powered storage units to reduce post-harvest losses and improve farmer returns." },
         { title: "Mango Processing", body: "Women-led fruit processing enterprises for value addition and year-round income generation." },
       ],
     },
     {
-      category: "Institutional Strengthening",
+      category: "Institutional",
       items: [
         { title: "Community Resource Persons", body: "Training local agroecology facilitators for last-mile advisory and climate-resilient farming support." },
       ],
@@ -519,53 +652,31 @@ export const LANDSCAPE_INTERVENTIONS: Record<string, InterventionGroup[]> = {
 
   rajnagar: [
     {
-      category: "Agriculture, Horticulture & Agroforestry",
+      category: "Interventions",
       items: [
-        { title: "Promotion of diversified, agroecological cropping systems", body: "To develop wheat, mustard, groundnut, and black gram clusters, with soil health improvement, bio-input use, and moisture-conserving agronomy." },
-        { title: "Agroecological transition to reduce chemical inputs", body: "Enhance soil organic matter and improve household food and nutrition security under semi-arid conditions." },
-        { title: "Seed system strengthening", body: "Through women seed entrepreneurs and local seed production of key crops (wheat, mustard, groundnut, pulses)." },
-        { title: "Promotion of homestead nutrition gardens and fruit/vegetable cultivation", body: "To improve year-round access to diverse, nutrient-rich foods." },
-        { title: "Improved management practices in key cash and oilseed crops (mustard, groundnut)", body: "For better agronomy practices and post-harvest handling to stabilise incomes." },
-      ],
-    },
-    {
-      category: "Natural Resource Management",
-      items: [
-        { title: "Promotion of farm ponds, bunding and water-efficient practices", body: "For soil and moisture conservation, and to improve water availability and reduce climate-induced risks." },
-        { title: "Restoration and protection of degraded commons and grazing lands", body: "To enhance biomass, fodder supply and ecosystem services." },
-      ],
-    },
-    {
-      category: "Livestock Management",
-      items: [
-        { title: "Promotion of improved small ruminant and backyard poultry rearing practices", body: "To enhance household nutrition and women-led income." },
-        { title: "Improvement of livestock housing and manure management", body: "To support agroecological farming and increase on-farm organic nutrient availability." },
-      ],
-    },
-    {
-      category: "Processing, Value Addition and Markets",
-      items: [
-        { title: "Interventions in wheat–mustard–groundnut value chains", body: "By developing market linkages and developing value-added products like mustard oil, groundnut products etc." },
-        { title: "Enhanced use of crop residues and by-products", body: "In livestock and fish feeding and composting, supporting circular resource use." },
-        { title: "Localised seed and input systems (via BRC and Panchayat-level distribution units)", body: "To ensure reliable access to bio-inputs and quality seeds." },
-      ],
-    },
-    {
-      category: "Energy",
-      items: [
-        { title: "Promotion of farm- and village-level bio-input and biomass-based solutions", body: "Aligned with reduced chemical use by incorporating organic methods like composting, green manuring, vermicompost etc." },
-      ],
-    },
-    {
-      category: "Institutional Strengthening",
-      items: [
-        { title: "Strengthening women-led FPC in Rajnagar", body: "To support aggregation, processing (mustard oil, groundnut), market access and enterprise sustainability." },
-      ],
-    },
-    {
-      category: "Knowledge Building",
-      items: [
-        { title: "Strengthening Farmer Field Schools, CRPs and Krishi Sakhis", body: "To promote community-based extension platforms and Livelihood Service Centres for agroecological and market advisory services." },
+        { title: "Agriculture Extension, training and capacity building support to households", body: "All 2,029 targeted households are supported through training and extension support" },
+        { title: "Vegetable cluster development", body: "Multi-layer (trellis) vegetable farming with 400 farmers, two vegetable nurseries and drip irrigation for 500 farmers." },
+        { title: "Wheat, mustard, groundnut and black gram value chains", body: "Organic and agroecological production clusters, PGS certification on 300 ha and clean-energy processing units." },
+        { title: "Bio-input Resource Centre, village units and tool banks", body: "A landscape-level BRC, bio-input production units and tool banks in all 6 villages, run by women, youth and SHGs." },
+        { title: "Agroecological extension through Krishi Sakhis and FFS", body: "A cadre of 20 Krishi Sakhis and 6 Farmer Field Schools for last-mile advisory on agroecological practices." },
+        { title: "Cluster-level seed production", body: "Women- and youth-led seed production of wheat (including Kathiya and C306), mustard, groundnut and black gram, with two community seed banks." },
+        { title: "Agro-horti orchards and bund/backyard plantation", body: "100 agro-horti units of 0.20 ha (50 project-funded, 50 through convergence) and tree planting with 500 households." },
+        { title: "Soil health rejuvenation and soil testing", body: "A soil rejuvenation package for 1,400 farmers (700 per phase) and portable soil testing units in all 6 villages." },
+        { title: "Millet-based food systems pilot", body: "Revival of kodo, kutki and other millets with 200 households across the 4 Gram Panchayats." },
+        { title: "Women-led integrated one-acre model", body: "Integrated agri-horti-livestock farming for 1,500 women farmers (750 per phase), with exposure visits for 1,000 farmers." },
+        { title: "Community forest regeneration", body: "About 10,000 saplings in each of the 4 GPs (40,000 in all) on common lands and forest fringes." },
+        { title: "Livestock extension through Pashu Sakhis", body: "15 Pashu Sakhis and 4 Livestock Rearers Field Schools reaching about 1,250 livestock-rearing households." },
+        { title: "Goat farming", body: "Improved goat sheds and feed support for 250 small and marginal households (120 in Phase 1, 130 in Phase 2)." },
+        { title: "Farm ponds", body: "100 earthen farm ponds (50 per phase) for water harvesting on private land." },
+        { title: "Community water harvesting and SWC on commons", body: "Rainwater harvesting and village water budgets in all 6 villages; desilting and repair of check-dams and ponds." },
+        { title: "BMCs and People’s Biodiversity Registers", body: "Strengthening Biodiversity Management Committees and preparing registers in 2 Gram Panchayats." },
+        { title: "Crop diversity blocks", body: "10 crop diversity blocks to conserve and propagate traditional varieties." },
+        { title: "Solar irrigation pumps", body: "200 solar pumps replacing diesel pumps, with training for 50 youth technicians." },
+        { title: "Community nutrition education", body: "Nutrition gardens, nutrition champions, Anganwadi worker training and a nutrition toolkit, reaching about 800 households." },
+        { title: "Community Leadership Programme", body: "Building village institutions and community leaders to own and carry forward the agroecological transition." },
+        { title: "FPC strengthening and working capital", body: "FPC personnel, business planning and marketing support, and working capital for aggregation and input supply." },
+        { title: "Entrepreneurship Development Programme", body: "Business plans, access to finance and FPC linkages for entrepreneurs from SHGs and rural youth." },
+        { title: "Landscape Innovation and Recognition Fund", body: "About 5% of project cost for innovations, awards and recognition for farmers, women’s groups and institutions." },
       ],
     },
   ],
@@ -574,44 +685,70 @@ export const LANDSCAPE_INTERVENTIONS: Record<string, InterventionGroup[]> = {
     {
       category: "Agriculture, Horticulture & Agroforestry",
       items: [
-        { title: "Integrated Banana Systems", body: "Diversify monocrops through intercropping and ecological disease management; establish fibre processing units to generate additional income from crop waste." },
-        { title: "Climate-Smart Paddy", body: "Promote Alternate Wetting and Drying (AWD) and dry direct seeding in command areas to reduce groundwater abstraction and methane emissions." },
-        { title: "Nutrition Integration", body: "Address dietary gaps and market dependence by intercropping nutri-millets and vegetables within commercial fields and homesteads." },
-        { title: "Soil Health & Diversification", body: "Regenerate soil organic carbon via green manuring and crop rotation to enhance moisture retention and stabilise yields in cotton and groundnut systems." },
+        { title: "Climate-Resilient Cropping", body: "Promote diversified cropping through seed kits for intercropping and border crops, ecological pest management, green manuring and crop rotation to regenerate soil and stabilise yields." },
+        { title: "Climate-Smart Paddy", body: "Promote Alternate Wetting and Drying and the System of Rice Intensification to reduce groundwater use and methane emissions." },
+        { title: "Seed Systems and Bio-inputs", body: "Set up a seed bank for traditional vegetable seed and community-managed bio-input centres to lower input costs." },
+        { title: "Tree Integration", body: "Promote fruit and multipurpose trees on private land to build long-term livelihood assets." },
       ],
     },
     {
-      category: "Natural Resource Management",
+      category: "Nutrition",
       items: [
-        { title: "Ecological Crop Protection", body: "Mitigate wildlife conflict using live hedgerows and solar fencing, enabling farmers to safely diversify into high-value vegetables and pulses." },
-        { title: "Landscape Conservation", body: "Revive tanks and drainage systems through ridge-to-valley measures, including contour bunds and trenches, to enhance groundwater recharge and control erosion." },
-        { title: "Commons Restoration", body: "Regenerate degraded grazing lands and forest interfaces by removing invasive species and planting fruit and fodder species to support biodiversity." },
+        { title: "Homestead Nutrition Gardens", body: "Support households, especially women, with garden kits and awareness on nutrition and indigenous foods." },
       ],
     },
     {
-      category: "Livestock Management",
+      category: "Livestock management",
       items: [
-        { title: "Small Ruminant Systems", body: "Support landless and vulnerable households with sheep/goat assets, integrated with preventive healthcare, vaccinations, and insurance to ensure livelihood stability." },
-        { title: "Improved Cattle Sheds", body: "Enhance animal hygiene while facilitating the collection of urine and dung for bio-input production, closing the nutrient loop between livestock and crops." },
+        { title: "Small Ruminant & Poultry Systems", body: "Support landless and poorest households with small ruminant and backyard poultry units, backed by community animal healthcare through Pashu Sakhis." },
+        { title: "Fodder & Housing", body: "Improve fodder availability and cattle sheds to close the nutrient loop between livestock and crops." },
+      ],
+    },
+    {
+      category: "Natural resource management",
+      items: [
+        { title: "Soil and Water Conservation", body: "Treat commons and slopes and recharge groundwater near borewells to improve water security and control erosion." },
+        { title: "Commons and Forest Regeneration", body: "Regenerate degraded commons and forest fringes with native fruit and fodder species to support biodiversity and ease human-wildlife conflict." },
+      ],
+    },
+    {
+      category: "Biodiversity",
+      items: [
+        { title: "People's Biodiversity Register", body: "Document local varieties, breeds and habitats through village committees to guide conservation and planting choices." },
+      ],
+    },
+    {
+      category: "Post-harvest, Processing & Markets",
+      items: [
+        { title: "Aggregation, Drying and Processing", body: "Establish FPO-managed drying, aggregation and processing facilities to reduce post-harvest losses and prevent distress sales." },
+        { title: "Certification and Market Linkages", body: "Support group certification, a weekly haat, buyer linkages and working capital for FPOs to improve value capture." },
       ],
     },
     {
       category: "Energy",
       items: [
-        { title: "Household Biogas", body: "Convert livestock waste into clean energy, reducing women's drudgery while providing nutrient-rich slurry for soil enrichment." },
+        { title: "Household Biogas", body: "Install biogas units in livestock-owning households for clean cooking fuel, less drudgery for women, and slurry for soil enrichment." },
+        { title: "Clean Energy for Community Services", body: "Provide clean energy and basic equipment to support community animal healthcare through Pashu Sakhis." },
       ],
     },
     {
-      category: "Institutional Strengthening",
+      category: "Institutional strengthening",
       items: [
-        { title: "FPO & Market Linkages", body: "Build FPO capacity for aggregation and marketing, and provide essential infrastructure such as godowns, to reduce post-harvest losses and prevent distress sales." },
-        { title: "Women-led Bio-Resource Centres", body: "Establish community-owned enterprises to produce and sell organic inputs locally, ensuring the availability of low-cost bio-fertilisers." },
+        { title: "Producer Groups and Local Governance", body: "Strengthen producer groups and FPOs, Gram Panchayats and village NRM committees to link plans with schemes and credit." },
+        { title: "Multi-Actor Platform", body: "Bring community leaders and stakeholders together to adapt the plan and take priorities forward." },
       ],
     },
     {
       category: "Knowledge Building",
       items: [
-        { title: "Kisan Mitra Service Centres", body: "Provide decentralised technical support and digital extension for weather and pest advisories, lowering costs and enabling data-driven transitions for smallholders." },
+        { title: "Capacity Building and Extension", body: "Build a cadre of Krishi Sakhis and Pashu Sakhis, backed by a soil testing laboratory and a landscape service centre for decentralised advice." },
+        { title: "Climate Information and e-PRA", body: "Use village mapping, advisory boards and weather information to support crop advisories and Gram Panchayat planning." },
+      ],
+    },
+    {
+      category: "Rural Enterprise Incubation",
+      items: [
+        { title: "Entrepreneurship Programme", body: "Support women and youth to start and run agri-allied enterprises through training and handholding." },
       ],
     },
   ],
