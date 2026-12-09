@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { LANDSCAPES } from "@/lib/data/landscapes";
-import { downloadFile, GOOGLE_DOC, listTree, readSheetValues } from "@/lib/ingest/drive";
+import { DOCS_API_ENABLE_URL, downloadFile, GOOGLE_DOC, listTree, readSheetValues, TooLargeToExport } from "@/lib/ingest/drive";
 import { parseDocx } from "@/lib/ingest/docx";
 import { attachPdfPages, pdfForDriveFile } from "@/lib/ingest/pdf-pages";
 import { getObjectBytes } from "@/lib/storage/r2";
@@ -29,6 +29,8 @@ export async function runDriveSync(opts: {
   triggeredBy: "cron" | "manual";
   folderId?: string;
   dryRun?: boolean;
+  /** Only these landscapes' reports (for a one-off reload); everything else is left alone. */
+  only?: string[];
   log?: (m: string) => void;
 }): Promise<SyncSummary & { emailed: string }> {
   const log = opts.log ?? (() => {});
@@ -44,13 +46,18 @@ export async function runDriveSync(opts: {
     const files = await listTree(folderId, "Final folder");
     seen = files.length;
     const plan = planFinalFolder(files);
+    if (opts.only?.length) {
+      plan.reports = plan.reports.filter((p) => opts.only!.includes(p.slug));
+      plan.sheets = [];
+      plan.unmatched = [];
+    }
     for (const u of plan.unmatched) summary.problems.push(`Not matched to a landscape: ${u}`);
 
     // Synced documents whose landscape no longer has a report in the folder.
     const synced = rows<{ landscape_slug: string; title: string }>(await db.execute(sql`
       SELECT landscape_slug, title FROM "cat".documents WHERE source = 'drive' AND doc_type = 'lip'`));
     for (const d of synced)
-      if (!plan.reports.some((p) => p.slug === d.landscape_slug))
+      if (!opts.only?.length && !plan.reports.some((p) => p.slug === d.landscape_slug))
         summary.problems.push(`${d.title}: no report for this landscape in the Final folder any more (kept as is)`);
 
     // ── Reports ──
@@ -92,7 +99,10 @@ export async function runDriveSync(opts: {
         cur ? changed++ : added++;
         summary.newVersions.push({ landscape: name, title: `${name} Landscape Investment Plan`, label: `v${res.versionNo}`, summaryMd: res.diff?.summaryMd ?? null });
       } catch (e) {
-        summary.problems.push(`${name} report failed to sync: ${(e as Error).message.slice(0, 200)}`);
+        // Kept as is; not a sync failure (the nightly job still succeeds).
+        if (e instanceof TooLargeToExport)
+          summary.problems.push(`${name} report is too large for Google to export, so the current version is kept. Enabling the Google Docs API once may help: ${DOCS_API_ENABLE_URL}`);
+        else summary.problems.push(`${name} report failed to sync: ${(e as Error).message.slice(0, 200)}`);
       }
     }
 
@@ -126,7 +136,7 @@ export async function runDriveSync(opts: {
     }
 
     // ── Uploaded documents that didn't finish in the web request ──
-    if (!opts.dryRun) {
+    if (!opts.dryRun && !opts.only?.length) {
       try {
         const { processPendingUploads } = await import("@/lib/ingest/uploads");
         const u = await processPendingUploads(log);
@@ -140,7 +150,7 @@ export async function runDriveSync(opts: {
     // ── Fact sheet search index ──
     // Rebuilt nightly so the matchmaker never serves an edited, merged or
     // unpublished sheet in its old form for long.
-    if (!opts.dryRun) {
+    if (!opts.dryRun && !opts.only?.length) {
       try {
         const { indexFactsheets } = await import("@/lib/ingest/factsheet-chunks");
         log(`fact sheets indexed: ${await indexFactsheets()}`);

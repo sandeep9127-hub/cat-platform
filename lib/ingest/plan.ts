@@ -36,8 +36,9 @@ const inFolder = (f: DriveFile, ...chain: string[]) => {
   const u = under(f);
   return u.length === chain.length && chain.every((c, i) => u[i] === c);
 };
-/** "<Landscape> LIP", "<Landscape> 25-08-2026 Report.docx", "<Landscape> Report.docx". */
-const REPORT_NAME = /^[A-Za-z–-]+(?:\s+[A-Za-z–-]+)?\s+(?:LIP|(?:\d{1,2}-\d{1,2}-\d{4}\s+)?Report)(?:\.docx)?$/i;
+/** "<Landscape> LIP", "<Landscape> 25-08-2026 Report.docx", "<Landscape> Report.docx".
+ *  Spaces or underscores between words, and a stray trailing "_" ("Dantewada_LIP", "Patratu LIP_"). */
+const REPORT_NAME = /^[A-Za-z–-]+(?:[\s_]+[A-Za-z–-]+)?[\s_]+(?:LIP|(?:\d{1,2}-\d{1,2}-\d{4}[\s_]+)?Report)_*(?:\.docx)?$/i;
 
 export function planFinalFolder(files: DriveFile[]): { reports: ReportPlan[]; sheets: SheetPlan[]; unmatched: string[] } {
   const unmatched: string[] = [];

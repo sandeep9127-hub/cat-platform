@@ -112,13 +112,47 @@ async function readCapped(res: Response): Promise<Uint8Array> {
   return new Uint8Array(Buffer.concat(parts));
 }
 
+/** Where to enable the Google Docs API for the service account's project (shown to admins). */
+export const DOCS_API_ENABLE_URL = "https://console.developers.google.com/apis/api/docs.googleapis.com/overview?project=989169278975";
+
+/** A Google Doc that neither the Drive API nor the Docs web export would hand over. */
+export class TooLargeToExport extends Error {}
+
+const isExportTooLarge = (e: unknown) => /too large to be exported|exportSizeLimitExceeded/i.test(String((e as Error)?.message ?? e));
+
+/**
+ * The Drive API refuses to export Google Docs over about 10 MB ("This file is
+ * too large to be exported"), which large reports with photos exceed. The Docs
+ * web export endpoint, called with the same service-account token, has no such
+ * limit; the same size caps apply.
+ */
+async function webExportGoogleDoc(id: string, format: "docx" | "pdf"): Promise<Uint8Array> {
+  const res = await fetch(`https://docs.google.com/document/d/${encodeURIComponent(id)}/export?format=${format}`, {
+    headers: { authorization: `Bearer ${await token()}` },
+    redirect: "follow",
+  });
+  const type = res.headers.get("content-type") ?? "";
+  const want = format === "pdf" ? "application/pdf" : "wordprocessingml";
+  if (!res.ok || !type.includes(want)) throw new Error(`Docs web export ${res.status} (${type.split(";")[0] || "no type"})`);
+  return readCapped(res);
+}
+
 /** Bytes of a file. Google Docs export as DOCX, Google Sheets as XLSX. Capped at 150 MB. */
 export async function downloadFile(f: Pick<DriveFile, "id" | "mimeType"> & { size?: string }): Promise<{ bytes: Uint8Array; mime: string }> {
   if (f.size && Number(f.size) > MAX_DOWNLOAD_BYTES) throw new Error(`File too large to import: ${f.size} bytes`);
   if (f.mimeType === GOOGLE_DOC || f.mimeType === GOOGLE_SHEET) {
     const mime = f.mimeType === GOOGLE_DOC ? DOCX : XLSX;
-    const res = await api(`https://www.googleapis.com/drive/v3/files/${f.id}/export?mimeType=${encodeURIComponent(mime)}`);
-    return { bytes: await readCapped(res), mime };
+    try {
+      const res = await api(`https://www.googleapis.com/drive/v3/files/${f.id}/export?mimeType=${encodeURIComponent(mime)}`);
+      return { bytes: await readCapped(res), mime };
+    } catch (e) {
+      if (f.mimeType !== GOOGLE_DOC || !isExportTooLarge(e)) throw e;
+      try {
+        return { bytes: await webExportGoogleDoc(f.id, "docx"), mime };
+      } catch (e2) {
+        throw new TooLargeToExport(`too large for Google to export (${(e2 as Error).message})`);
+      }
+    }
   }
   const res = await api(`https://www.googleapis.com/drive/v3/files/${f.id}?alt=media&supportsAllDrives=true`);
   return { bytes: await readCapped(res), mime: f.mimeType };
@@ -132,8 +166,17 @@ export async function getFileModifiedTime(fileId: string): Promise<string | null
 
 /** PDF of a Google Doc as Drive renders it (read-only export; nothing changes in Drive). */
 export async function exportGoogleDocPdf(fileId: string): Promise<Uint8Array> {
-  const res = await api(`https://www.googleapis.com/drive/v3/files/${fileId}/export?mimeType=application%2Fpdf`);
-  return readCapped(res);
+  try {
+    const res = await api(`https://www.googleapis.com/drive/v3/files/${fileId}/export?mimeType=application%2Fpdf`);
+    return readCapped(res);
+  } catch (e) {
+    if (!isExportTooLarge(e)) throw e;
+    try {
+      return await webExportGoogleDoc(fileId, "pdf");
+    } catch (e2) {
+      throw new TooLargeToExport(`PDF too large for Google to export (${(e2 as Error).message})`);
+    }
+  }
 }
 
 /** Cell values (as displayed) of one sheet tab, e.g. "Data". */

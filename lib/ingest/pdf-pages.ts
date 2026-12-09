@@ -332,7 +332,10 @@ export async function pdfPageTexts(pdf: Uint8Array): Promise<string[]> {
   for (let i = 1; i <= proxy.numPages; i++) {
     const page = await proxy.getPage(i);
     const content = await page.getTextContent();
-    const text = content.items.map((it) => ("str" in it ? it.str + (it.hasEOL ? "\n" : " ") : "")).join("");
+    // Postgres text can't hold NUL or unpaired surrogates (some PDFs carry them in
+    // their text layer); drop them so the page text can be stored.
+    const text = content.items.map((it) => ("str" in it ? it.str + (it.hasEOL ? "\n" : " ") : "")).join("")
+      .replace(/\u0000/g, "").replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, "");
     total += text.length;
     if (total > MAX_TEXT_CHARS) throw new Error("PDF text too large");
     pages.push(text);
