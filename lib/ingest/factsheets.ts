@@ -1,3 +1,5 @@
+import { sql } from "drizzle-orm";
+import { db } from "@/lib/db";
 import { LANDSCAPES } from "@/lib/data/landscapes";
 import { parseDocx } from "./docx";
 import { ingestDocumentVersion, type IngestResult } from "./pipeline";
@@ -20,16 +22,23 @@ export async function ingestFactsheet(opts: {
   drive?: { fileId: string; path: string; modifiedTime: string; md5?: string | null };
   runId?: string | null;
   log?: (m: string) => void;
-}): Promise<IngestResult> {
+}): Promise<IngestResult & { retired: number }> {
   const p = LANDSCAPES[opts.slug];
   if (!p) throw new Error(`Unknown landscape ${opts.slug}`);
   const parsed = await parseDocx(opts.bytes);
   const blockText = parsed.blocks.map((b) => (b.kind === "table" ? b.rows.flat().join(" ") : b.text));
   const text = blockText.join(" ");
   checkFactsheetLandscape(opts.slug, blockText.slice(0, 3), text);
+  // A Drive copy supersedes a factsheet loaded by hand for the same landscape:
+  // one current factsheet per landscape, whatever its source.
+  const retire = opts.drive
+    ? (await db.execute(sql`
+        SELECT id FROM "cat".documents
+        WHERE landscape_slug = ${opts.slug} AND doc_type = 'profile' AND source = 'manual'`) as unknown as { rows: { id: string }[] }).rows.map((r) => r.id)
+    : [];
   const d = new Date(opts.modifiedTime);
   const label = `Factsheet, ${d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}`;
-  return ingestDocumentVersion({
+  const res = await ingestDocumentVersion({
     landscapeSlug: opts.slug,
     landscapeName: p.name,
     title: `${p.name} landscape factsheet`,
@@ -43,5 +52,7 @@ export async function ingestFactsheet(opts: {
     parsed,
     runId: opts.runId ?? null,
     log: opts.log,
+    retireDocumentIds: retire,
   });
+  return Object.assign(res, { retired: res.skipped ? 0 : retire.length });
 }

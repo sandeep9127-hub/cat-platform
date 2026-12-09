@@ -139,11 +139,8 @@ export async function runDriveSync(opts: {
           }
           cur ? changed++ : added++;
           summary.newVersions.push({ landscape: name, title: `${name} landscape factsheet`, label: `v${res.versionNo}`, summaryMd: res.diff?.summaryMd ?? null });
-          // A factsheet loaded earlier by hand is never taken over by the Drive copy; flag it for removal.
-          const manual = rows<{ n: number }>(await db.execute(sql`
-            SELECT count(*)::int AS n FROM "cat".documents
-            WHERE landscape_slug = ${f.slug} AND doc_type = 'profile' AND source = 'manual'`))[0]?.n ?? 0;
-          if (manual) summary.problems.push(`${name}: a factsheet loaded by hand is still in the library next to the Drive one; remove it in Admin → Documents`);
+          // The Drive copy replaced a factsheet loaded by hand (removed in the same transaction).
+          if (res.retired) summary.problems.push(`Note: ${name}'s factsheet loaded by hand was replaced by the Drive copy and removed`);
         } catch (e) {
           summary.problems.push(`${name} factsheet not loaded: ${(e as Error).message.slice(0, 200)}`);
         }

@@ -75,6 +75,12 @@ export type IngestInput = {
   previous?: { label: string; parsed: { blocks: Block[]; pageCount: number } };
   runId?: string | null;
   log?: (msg: string) => void;
+  /**
+   * Other documents this one supersedes, removed in the same transaction as the
+   * publish (e.g. a hand-loaded factsheet replaced by the Drive copy). Must be
+   * the same landscape and type; their versions, passages and pages cascade.
+   */
+  retireDocumentIds?: string[];
 };
 
 export type IngestResult = {
@@ -162,8 +168,10 @@ export async function ingestDocumentVersion(input: IngestInput): Promise<IngestR
         await db.execute(sql`
           UPDATE "cat".documents
           SET title = ${input.title},
-              drive_file_id = COALESCE(${drive?.fileId ?? null}::text, drive_file_id),
-              drive_path = COALESCE(${drive?.path ?? null}::text, drive_path),
+              -- Every lookup above is scoped to this ingest's source, so the matched document has
+              -- the same source: a Drive ingest keeps (or moves to) its Drive file; a manual one
+              -- has none. source itself is never changed here.
+              drive_file_id = ${drive ? drive.fileId : null}, drive_path = ${drive ? drive.path : null},
               updated_at = now()
           WHERE id = ${existing.id}
           RETURNING id`),
@@ -244,6 +252,8 @@ export async function ingestDocumentVersion(input: IngestInput): Promise<IngestR
     }
     if (diff) { cost += diff.costUsd; log(`  change summary: ${diff.changes.length} material changes`); }
 
+    const retiredKeys: string[] = [];
+
     const versionId = await db.transaction(async (tx) => {
       const v = rows<{ id: string }>(
         await tx.execute(sql`
@@ -303,8 +313,25 @@ export async function ingestDocumentVersion(input: IngestInput): Promise<IngestR
       await tx.execute(sql`UPDATE "cat".documents SET current_version_id = ${v.id}, updated_at = now() WHERE id = ${doc.id}`);
       // Policy: the old version is deleted entirely; its change summary stays (FK -> NULL, label kept).
       if (prevInDb) await tx.execute(sql`DELETE FROM "cat".document_versions WHERE id = ${prevInDb.id}`);
+      // Superseded documents ("old must be removed"): only same landscape and type, never this one.
+      for (const id of input.retireDocumentIds ?? []) {
+        if (id === doc.id) continue;
+        const gone = rows<{ k1: string | null; k2: string | null; k3: string | null }>(await tx.execute(sql`
+          SELECT v.r2_original_key AS k1, v.r2_parsed_key AS k2, v.r2_pdf_key AS k3
+          FROM "cat".document_versions v JOIN "cat".documents d ON d.id = v.document_id
+          WHERE d.id = ${id}::uuid AND d.landscape_slug IS NOT DISTINCT FROM ${input.landscapeSlug} AND d.doc_type = ${input.docType}`));
+        const del = rows<{ id: string }>(await tx.execute(sql`
+          DELETE FROM "cat".documents WHERE id = ${id}::uuid
+            AND landscape_slug IS NOT DISTINCT FROM ${input.landscapeSlug} AND doc_type = ${input.docType}
+          RETURNING id`));
+        if (del.length) {
+          retiredKeys.push(...gone.flatMap((g) => [g.k1, g.k2, g.k3]).filter((k): k is string => !!k));
+          log(`  removed superseded document ${id}`);
+        }
+      }
       return v.id;
     });
+    for (const k of retiredKeys) await deleteObject(k).catch(() => {});
 
     if (prevInDb) {
       for (const k of [prevInDb.r2_original_key, prevInDb.r2_parsed_key, prevInDb.r2_pdf_key]) if (k) await deleteObject(k).catch(() => {});
