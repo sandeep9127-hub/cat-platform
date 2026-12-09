@@ -214,8 +214,13 @@ export async function ingestDocumentVersion(input: IngestInput): Promise<IngestR
     } else if (prevInDb?.r2_parsed_key) {
       const { getObjectBytes } = await import("@/lib/storage/r2");
       // A missing stored copy of the old version only costs the change summary, never the new version.
+      // Only a confirmed "no such object" counts as missing; any other storage error stops the
+      // ingest (fail closed) so a transient outage never costs the old version without a summary.
       const oldBytes = await getObjectBytes(prevInDb.r2_parsed_key).catch((e) => {
-        log(`  change summary skipped: previous version's parsed copy is missing (${(e as Error).message})`);
+        const err = e as { name?: string; Code?: string; $metadata?: { httpStatusCode?: number }; message?: string };
+        const missing = err.name === "NoSuchKey" || err.Code === "NoSuchKey" || err.$metadata?.httpStatusCode === 404;
+        if (!missing) throw e;
+        log(`  change summary skipped: previous version's parsed copy is missing (${err.message ?? "NoSuchKey"})`);
         return null;
       });
       const old = oldBytes ? (JSON.parse(new TextDecoder().decode(oldBytes)) as { blocks: Block[]; pageCount: number; pagesReliable: boolean }) : null;
