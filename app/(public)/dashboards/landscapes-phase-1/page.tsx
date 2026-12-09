@@ -53,14 +53,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ l
     );
   }
 
-  const shareBar =
-    access.kind === "link" ? (
-      <p className="ld-share-bar" key="share-bar">
-        <b>Shared view</b>
-        <span>Shared with {access.link.label}. View only.</span>
-        <span>This link works until {new Date(access.link.expires_at).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}.</span>
-      </p>
-    ) : undefined;
+  // Sandeep, 9 Dec: no "Shared view" banner for link holders.
+  const shareBar = undefined;
 
   const { landscapes, lines, cats } = res.data;
   return (
