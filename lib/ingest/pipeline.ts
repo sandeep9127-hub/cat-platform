@@ -213,14 +213,19 @@ export async function ingestDocumentVersion(input: IngestInput): Promise<IngestR
       fromLabel = input.previous.label; fromNo = versionNo - 1;
     } else if (prevInDb?.r2_parsed_key) {
       const { getObjectBytes } = await import("@/lib/storage/r2");
-      const old = JSON.parse(new TextDecoder().decode(await getObjectBytes(prevInDb.r2_parsed_key))) as { blocks: Block[]; pageCount: number; pagesReliable: boolean };
-      diff = await diffVersions({
+      // A missing stored copy of the old version only costs the change summary, never the new version.
+      const oldBytes = await getObjectBytes(prevInDb.r2_parsed_key).catch((e) => {
+        log(`  change summary skipped: previous version's parsed copy is missing (${(e as Error).message})`);
+        return null;
+      });
+      const old = oldBytes ? (JSON.parse(new TextDecoder().decode(oldBytes)) as { blocks: Block[]; pageCount: number; pagesReliable: boolean }) : null;
+      if (old) diff = await diffVersions({
         documentTitle: input.title, landscapeName: input.landscapeName,
         oldLabel: prevInDb.label ?? `v${prevInDb.version_no}`, newLabel: input.versionLabel,
         oldBlocks: old.blocks, newBlocks: input.parsed.blocks, oldPagesReliable: old.pagesReliable, newPagesReliable: reliable,
         runId: input.runId,
       });
-      fromLabel = prevInDb.label ?? `v${prevInDb.version_no}`; fromNo = prevInDb.version_no;
+      if (old) { fromLabel = prevInDb.label ?? `v${prevInDb.version_no}`; fromNo = prevInDb.version_no; }
     }
     if (diff) { cost += diff.costUsd; log(`  change summary: ${diff.changes.length} material changes`); }
 

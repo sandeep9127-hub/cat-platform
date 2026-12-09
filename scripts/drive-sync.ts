@@ -5,12 +5,17 @@ import { config } from "dotenv";
  *
  *   npx tsx scripts/drive-sync.ts            # sync into the CAT database
  *   npx tsx scripts/drive-sync.ts --dry-run  # report what would change, no writes or AI spend
+ *   npx tsx scripts/drive-sync.ts --dev --only=rajnagar,vempalli  # dev database, those reports only
  *
  * Locally it reads .env.local and targets DATABASE_URL_CAT. In GitHub Actions
  * the same variables come from repository secrets.
  */
 config({ path: ".env.local", quiet: true });
-if (process.env.DATABASE_URL_CAT) process.env.DATABASE_URL = process.env.DATABASE_URL_CAT;
+// --dev: the CAT dev database branch, for trying a change before it touches live.
+if (process.argv.includes("--dev")) {
+  if (!process.env.DATABASE_URL_DEV) throw new Error("DATABASE_URL_DEV is not set");
+  process.env.DATABASE_URL = process.env.DATABASE_URL_DEV;
+} else if (process.env.DATABASE_URL_CAT) process.env.DATABASE_URL = process.env.DATABASE_URL_CAT;
 if (!process.env.DATABASE_URL) throw new Error("No database configured");
 
 (async () => {
@@ -20,6 +25,7 @@ if (!process.env.DATABASE_URL) throw new Error("No database configured");
   const s = await runDriveSync({
     triggeredBy: process.env.GITHUB_EVENT_NAME === "schedule" ? "cron" : "manual",
     dryRun,
+    only: process.argv.find((a) => a.startsWith("--only="))?.slice(7).split(",").filter(Boolean),
     log: (m) => console.log(m),
   });
   console.log(

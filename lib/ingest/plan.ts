@@ -36,8 +36,21 @@ const inFolder = (f: DriveFile, ...chain: string[]) => {
   const u = under(f);
   return u.length === chain.length && chain.every((c, i) => u[i] === c);
 };
-/** "<Landscape> LIP", "<Landscape> 25-08-2026 Report.docx", "<Landscape> Report.docx". */
-const REPORT_NAME = /^[A-Za-z–-]+(?:\s+[A-Za-z–-]+)?\s+(?:LIP|(?:\d{1,2}-\d{1,2}-\d{4}\s+)?Report)(?:\.docx)?$/i;
+/**
+ * A report file name: a known landscape name (a key of FILE_NAME_TO_SLUG) then
+ * only "LIP" or "[DD-MM-YYYY] Report", separated by spaces or underscores, with
+ * optional trailing underscores and ".docx". Nothing else in between, so an
+ * oddly named file ("Patratu draft LIP", "Notes LIP") can never be taken as a
+ * landscape's report. E.g. "Dantewada_LIP", "Patratu LIP_",
+ * "Vempalli  25-08-2026 Report.docx".
+ */
+const REPORT_NAME = new RegExp(
+  `^(?:${Object.keys(FILE_NAME_TO_SLUG).join("|")})[\\s_]+(?:LIP|(?:\\d{1,2}-\\d{1,2}-\\d{4}[\\s_]+)?Report)_*(?:\\.docx)?$`,
+  "i",
+);
+
+/** True when a file name is a landscape report name (trimmed). Exported for tests. */
+export const isReportName = (name: string): boolean => REPORT_NAME.test(name.trim());
 
 export function planFinalFolder(files: DriveFile[]): { reports: ReportPlan[]; sheets: SheetPlan[]; unmatched: string[] } {
   const unmatched: string[] = [];
@@ -47,7 +60,7 @@ export function planFinalFolder(files: DriveFile[]): { reports: ReportPlan[]; sh
     if (!isRevision && !inFolder(f, REPORTS, AUGUST)) continue;
     if (f.mimeType !== DOCX && f.mimeType !== GOOGLE_DOC) continue;
     const slug = slugOf(f.name);
-    if (!slug || !REPORT_NAME.test(f.name.trim().replace(/\s+/g, " "))) { unmatched.push(f.path); continue; }
+    if (!slug || !isReportName(f.name)) { unmatched.push(f.path); continue; }
     const p = reports.get(slug);
     if (!p) reports.set(slug, { slug, current: f, isRevision });
     else if (isRevision && !p.isRevision) reports.set(slug, { slug, current: f, baseline: p.current, isRevision: true });
