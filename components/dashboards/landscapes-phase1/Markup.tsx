@@ -213,25 +213,12 @@ export function Markup({ canNotes, shareBar }: { canNotes: boolean; shareBar?: R
           <div className="ld-card ld-has-role"><img className="ld-role" src="/dashboards/lp1/role-funders.webp" alt="" aria-hidden="true" width="56" height="56" data-role="funders" /><p className="ld-kpi-label">Net grant + returnable grant</p><p className="ld-kpi-value dash-skeleton" data-draw="pf-kpi" data-sn="6" data-kind="pct" data-source="landscapes" data-where="sn=6">—</p><p className="ld-kpi-note">All landscapes: <span className="ld-num" data-draw="kpi-all" data-sn="6" data-source="landscapes" data-field="All Landscapes" data-where="sn=6">—</span></p></div>
         </div>
 
-        <div className="ld-two">
+        <div>
           <div className="ld-card" id="pf-categories">
             <h3 className="ld-h3">Phase 1 cost by category</h3>
             <p className="ld-sub"><span data-draw="unit-big">—</span>, with the category's share of this landscape's lines.</p>
             <div className="ld-chart" data-draw="pf-cat-chart" data-source="profile_cats"></div>
           </div>
-          {canNotes && (
-          <div className="ld-card" id="pf-notes">
-            <img className="ld-notes-art" src="/dashboards/lp1/notes.webp" alt="" aria-hidden="true" />
-            <h3 className="ld-h3">My notes on this landscape</h3>
-            <p className="ld-sub">Only you can see these notes. They are kept with your account or your access link, one per landscape.</p>
-            <textarea id="note-text" className="ld-textarea" rows={8} aria-label="My notes on this landscape" placeholder="Write a note…"></textarea>
-            <div className="ld-row">
-              <button type="button" className="ld-btn ld-btn-primary" id="note-save">Save note</button>
-              <span className="ld-sub" id="note-saved" hidden>Saved.</span>
-              <span className="ld-warn" id="note-unsaved" hidden>That wasn't saved. You may not have permission to save here.</span>
-            </div>
-          </div>
-          )}
         </div>
 
         <div className="ld-card" id="pf-lenses">
