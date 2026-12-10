@@ -103,10 +103,10 @@ export default async function LandscapesPage() {
             </span>
           </div>
           <Link
-            href="/dashboards/landscapes-phase-1"
+            href="/request-access"
             className="mt-5 inline-flex items-center gap-2 rounded-full bg-teal text-paper px-4 py-2 text-[13.5px] font-medium hover:bg-deep-teal"
           >
-            The investment dashboard: all landscapes, Phase 1 →
+            Request access to the investment dashboard →
           </Link>
         </aside>
       </Reveal>

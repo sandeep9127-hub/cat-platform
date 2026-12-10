@@ -74,8 +74,8 @@ export default async function BudgetPage({ params }: { params: Promise<{ slug: s
             The {p.name} budget figures couldn&apos;t load just now. Please try again in a few minutes.
           </p>
         )}
-        <Link href="/dashboards/landscapes-phase-1" className="inline-flex font-mono text-[11px] uppercase tracking-[0.14em] text-teal hover:text-deep-teal">
-          The investment dashboard, all landscapes →
+        <Link href={`/request-access?landscape=${encodeURIComponent(slug)}`} className="inline-flex font-mono text-[11px] uppercase tracking-[0.14em] text-teal hover:text-deep-teal">
+          Request access to the investment dashboard →
         </Link>
       </section>
     </>

@@ -10,7 +10,6 @@ import "./dashboard.css";
  * profile ones, so the two always agree.
  */
 const A = "/dashboards/lp1/";
-const DASH = "/dashboards/landscapes-phase-1";
 
 const fmtCrore = (v: number | null | undefined) => (v == null ? "—" : "Rs " + format(".1f")(v / 1e7) + " crore");
 const fmtCr = (v: number | null | undefined) => (v == null ? "—" : format(Math.abs(v / 1e7) < 10 ? ".2f" : ".1f")(v / 1e7));
@@ -141,7 +140,6 @@ function Actions({ slug }: { slug: string }) {
       <Link className="ld-btn ld-btn-primary ld-btn-link" href={`/request-access?landscape=${encodeURIComponent(slug)}`}>
         Request access to the full investment dashboard
       </Link>
-      <Link className="ld-link" href={DASH}>Open the investment dashboard</Link>
     </div>
   );
 }
