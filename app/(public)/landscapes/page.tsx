@@ -117,12 +117,12 @@ export default async function LandscapesPage() {
         <div className="mb-8 max-w-[62ch]">
           <span className="eyebrow">Landscape Investment Plans</span>
           <h2 className="font-sans font-semibold text-[clamp(26px,3vw,40px)] tracking-[-0.03em] leading-[1.05] text-ink mt-3">
-            The eleven plans
+            The landscape plans
           </h2>
           <p className="font-sans text-[15px] text-ink-soft leading-[1.55] mt-3">
-            A comprehensive investment plan for each landscape has been prepared. Open the following
-            to explore this in brief: the landscape&apos;s profile, the work planned on the ground, and
-            its related investment.
+            Comprehensive investment plans are ready for ten landscapes; Pangi&apos;s is in preparation.
+            Open the following to explore each in brief: the landscape&apos;s profile, the work planned on
+            the ground, and its related investment.
           </p>
           <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-2">
             <span className="font-sans text-[14px] text-ink-soft">

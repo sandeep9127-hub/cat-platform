@@ -426,7 +426,8 @@ export const LANDSCAPES: Record<string, LandscapeProfile> = {
     photos: [
       {
         src: "/images/landscapes/patratu/02.jpg",
-        caption: "Patratu landscape · Monsoon morning · Ramgarh district",
+        caption: "Patratu · Chotanagpur Plateau, Jharkhand",
+        alt: "Patratu landscape on a monsoon morning, Ramgarh district",
         credit: "CAT field team",
         date: "2024-08-09",
         width: 1800,
@@ -521,7 +522,8 @@ export const LANDSCAPES: Record<string, LandscapeProfile> = {
     photos: [
       {
         src: "/images/landscapes/vempalli/01.jpg",
-        caption: "Vempalli · Paddy fields below the red sandstone hills of YSR Kadapa",
+        caption: "Vempalli · Rayalaseema, Andhra Pradesh",
+        alt: "Paddy fields below the red sandstone hills of YSR Kadapa, Vempalli",
         credit: "CAT field team",
         width: 1600,
         height: 1200,
