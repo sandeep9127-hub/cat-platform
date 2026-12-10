@@ -25,3 +25,7 @@ public/cat. hub illustration/
 
 # Local credentials (service-account keys etc.) — never commit
 .secrets/
+
+# Local credentials (never commit)
+.secrets
+.secrets/
