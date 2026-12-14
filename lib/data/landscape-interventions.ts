@@ -3,7 +3,7 @@
  * Profiles: Agroecological Pathways from Eleven Landscapes" booklet (May 2026),
  * the "Important Landscape Interventions" section of each landscape's spread.
  *
- * For ten landscapes the lists now come from the CAT landscape factsheets of
+ * For all landscapes except Pangi the lists now come from the CAT landscape factsheets of
  * December 2026 (domain, intervention and description as printed; Khasi and
  * Rajnagar list interventions without domains, shown as one list).
  *
@@ -17,63 +17,131 @@ export type InterventionGroup = { category: string; items: Intervention[] };
 export const LANDSCAPE_INTERVENTIONS: Record<string, InterventionGroup[]> = {
   ahwa: [
     {
-      category: "Agriculture, Horticulture & Agroforestry",
+      category: "Agriculture, horticulture and agroforestry",
       items: [
-        { title: "Strengthening traditional seed conservation and crop diversity", body: "Through community-managed, farmer-led seed systems. To protect agrobiodiversity and strengthen climate resilience." },
-        { title: "Strengthening integrated crop development and value chains", body: "To stabilise yields, improve quality, and enable market-linked surplus through cluster- and block-level FPOs." },
-        { title: "Promoting a modified Wadi model", body: "To diversify farm income, enhance biodiversity, and strengthen climate-resilient livelihood assets for small and marginal farmers." },
-        { title: "Promoting vegetable cultivation", body: "To diversify livelihoods, enhance nutrition, and improve market-linked income opportunities." },
+        { title: "Vegetable clusters with kachha trellis", body: "900 farmers growing okra, chilli and tomato on low-cost trellises on 5 gunthas each." },
+        { title: "Vegetable clusters with semi-permanent trellis", body: "600 farmers growing bitter gourd, ridge gourd and spiny gourd on durable trellis nets." },
+        { title: "Custom Hiring Centres", body: "Five centres run by the FPO or SHG federations renting small farm machinery." },
+        { title: "FPO-led seed system", body: "Two hubs processing, grading and storing indigenous paddy, pulse and vegetable seed." },
+        { title: "Community seed champions", body: "35 village seed champions conserving, multiplying and exchanging indigenous seed." },
+        { title: "Millet seed system", body: "An FPO-run system to multiply, clean and distribute ragi, kodo and little millet seed." },
+        { title: "Crop diversity blocks", body: "Ten two-acre blocks, one per Gram Panchayat, conserving local landraces of rice, millets, pulses and oilseeds." },
+        { title: "Cluster-level Bio-input Resource Centres", body: "Two commercial centres, run by women or entrepreneurs, producing bio-inputs at scale." },
+        { title: "GP-level Bio-input Resource Centres", body: "Ten small centres, one per Gram Panchayat, supplying bio-inputs to farmers." },
+        { title: "Soil rejuvenation", body: "Green manure, compost and bio-decomposers on 3,000 ha to restore soil organic carbon." },
+        { title: "Modified wadi horticulture", body: "2,000 wadis of fruit and multipurpose trees on 0.2 ha each, with intercrops." },
+        { title: "Women-run nurseries", body: "Three SHG nurseries raising grafted fruit and forest saplings." },
+        { title: "Processing and value-addition hubs", body: "Two hubs for cleaning, de-hulling, drying and milling millets, pulses and vegetables." },
       ],
     },
     {
-      category: "Natural Resource Management",
+      category: "Forestry and NTFP",
       items: [
-        { title: "Facilitating GPDP planning and implementation", body: "Using a ridge-to-valley approach to strengthen integrated natural resource management across villages." },
-        { title: "Implementing decentralised irrigation systems", body: "Lift- and diversion-based solutions, to improve water access, stabilise production, and support agroecological livelihoods." },
+        { title: "Community forest nurseries", body: "Two nurseries supplying native saplings for plantation in all 10 Gram Panchayats." },
+        { title: "Native-species plantation", body: "200 ha of native, NTFP-yielding species on common and forest-edge land." },
+        { title: "NTFP value-chain hub", body: "A hub to grade, process and sell honey, amla, bamboo, mahua and tamarind collected by women." },
       ],
     },
     {
-      category: "Forestry & NTFP",
+      category: "Livestock",
       items: [
-        { title: "Promoting community-led plantation of native forest species on forest and common lands", body: "Through MGNREGA to restore biodiversity and strengthen access to non-timber forest produce (NTFPs)." },
+        { title: "Livestock purchase fairs", body: "Five block-level fairs to buy quality milch animals and goats with veterinary screening." },
+        { title: "Poultry mother units", body: "Ten brooding units run by Pashu Sakhis and SHG entrepreneurs supplying chicks." },
+        { title: "Vaccine storage and Pashu Sakhi services", body: "A block-level vaccine and medicine store and village animal health care by Pashu Sakhis." },
+        { title: "Two-animal dairy units", body: "400 units linked to Vasudhara Dairy milk-collection routes." },
+        { title: "50-bird poultry units", body: "800 backyard units for marginal households." },
+        { title: "100-bird poultry units", body: "200 units for women-led enterprises." },
+        { title: "5+1 goat units", body: "180 units for landless and marginal women." },
+        { title: "10+1 goat units", body: "140 units for households with access to fodder." },
       ],
     },
     {
-      category: "Livestock Management",
+      category: "Natural resource management",
       items: [
-        { title: "Scaling backyard poultry", body: "Indigenous breeds to improve household nutrition, generate supplementary income, and strengthen women-led livelihoods." },
-        { title: "Strengthening goat rearing", body: "Pashu Sakhi-led model units, and FPO-managed revolving funds to overcome subsidy and access barriers for poor households and support diversifying the livelihoods." },
+        { title: "Village water budgeting", body: "Seasonal water budgets in all 35 villages to match crops to available water." },
+        { title: "Electric lift irrigation", body: "25 group schemes, each commanding 4 to 6 ha of private land." },
+        { title: "Drip irrigation", body: "Drip systems for 1,000 vegetable and orchard farmers through GGRC." },
+        { title: "Small-plot drip irrigation", body: "400 micro-irrigation sets for plots of 5 to 10 gunthas." },
+        { title: "Soil conservation on private land", body: "Farm bunds and contour trenches on 2,400 ha of private cropland." },
+        { title: "Farm ponds", body: "180 lined farm ponds storing monsoon runoff for a second crop." },
+        { title: "Diversion-based irrigation", body: "Five gravity-fed systems on perennial streams, run by water user associations." },
+        { title: "Community well renovation", body: "70 community wells renovated for irrigation." },
+        { title: "Check dam renovation and desilting", body: "30 check dams and earthen dams desilted to improve recharge." },
       ],
     },
     {
       category: "Biodiversity",
       items: [
-        { title: "Establishing a biodiversity register and community volunteering programme", body: "To document, monitor, and strengthen agriculture-relevant biodiversity and ecosystem services." },
-      ],
-    },
-    {
-      category: "Nutrition",
-      items: [
-        { title: "Implementing community-based nutrition education", body: "In schools, via awareness campaigns, and frontline worker training to improve food choices and nutrition outcomes." },
+        { title: "People's Biodiversity Registers", body: "Registers and Biodiversity Management Committees in all 35 villages." },
       ],
     },
     {
       category: "Energy",
       items: [
-        { title: "Introducing dairy-linked biogas units", body: "To provide clean energy, reduce fuelwood dependence, and support circular nutrient use in agroecological farming systems." },
+        { title: "Household biogas", body: "400 biogas units for livestock-owning households, cutting fuelwood use." },
+        { title: "Community solar lift irrigation", body: "15 solar lift systems, each commanding 8 to 10 ha." },
       ],
     },
     {
-      category: "Institutional Strengthening",
+      category: "Nutrition",
       items: [
-        { title: "Strengthening Farmer-Producer Organisations", body: "To support aggregate, process, and market agricultural, livestock, and NTFP products, improving price realisation and market access for tribal farmers." },
+        { title: "Nutrition in schools and anganwadis", body: "Nutrition gardens, millet recipes and food education in 60 schools and anganwadis." },
+        { title: "Community nutrition campaigns", body: "Women-led campaigns covering all 10 Gram Panchayats three times over seven years." },
+        { title: "Food and farming models in schools", body: "Integrated food and farming models in eight Ashram Shalas and residential schools." },
       ],
     },
     {
-      category: "Knowledge Building",
+      category: "Common services",
       items: [
-        { title: "Strengthening local agroecological extension", body: "Training CRPs, Prakrutik Krishi Sakhis, and Pashu Sakhis to improve last-mile outreach, farmer handholding, and knowledge transfer across agriculture and livestock." },
-        { title: "Establishing village-level Farmer Field Schools", body: "Led by CRPs and Prakrutik Krishi Sakhis to enable hands-on, peer-based learning and demonstration of agroecological practices." },
+        { title: "FFS learning materials", body: "Learning materials for 35 village Farmer Field Schools." },
+        { title: "Print materials", body: "Gujarati and Dangi guides and flipbooks for schools, staff, Sakhis and officials." },
+        { title: "Audio-visual outreach", body: "Six video and audio modules for WhatsApp, screenings and radio." },
+        { title: "Soil testing laboratory", body: "A block-level laboratory issuing soil health cards on a fee-for-service basis." },
+        { title: "Weather and soil-moisture stations", body: "Five stations providing village-level agro-advisories." },
+      ],
+    },
+    {
+      category: "Markets and finance",
+      items: [
+        { title: "PGS certification", body: "Low-cost group certification for 3,000 natural and agroecological farmers." },
+        { title: "Dang Naturals brand", body: "Packaging, branding and market development for millets, pulses and vegetables." },
+        { title: "Working capital for the FPO", body: "Working capital for the block-level FPO to buy members’ produce." },
+        { title: "Revolving fund for dairy units", body: "A fund at the FPO that advances the subsidy share for dairy units." },
+        { title: "Revolving fund for goat units", body: "A fund at the FPO that advances the cost of goat units until the subsidy arrives." },
+        { title: "Women's thrift and credit cooperative", body: "Seed capital for a women-led cooperative lending for inputs, livestock and enterprise." },
+      ],
+    },
+    {
+      category: "Institutions and technical assistance",
+      items: [
+        { title: "Village records (e-PRA)", body: "Participatory village profiles and maps for all 35 villages." },
+        { title: "Village INRM plans", body: "Ridge-to-valley natural resource plans in all 35 villages, feeding the GPDP." },
+        { title: "FFS demonstration farms", body: "35 village demonstration farms, 15 of them developed into model farms." },
+        { title: "FFS soil testing kits", body: "Basic soil testing kits for every Farmer Field School." },
+        { title: "FFS moisture meters", body: "Hand-held moisture meters for every Farmer Field School." },
+        { title: "Training of SHG entrepreneurs", body: "14 training and exposure batches for SHG members running centres and enterprises." },
+        { title: "SHG nursery training", body: "Training for eight SHGs in raising fruit-tree nurseries." },
+        { title: "Animal husbandry demonstrations", body: "Ten demonstrations on housing, fodder, health and breeding by Pashu Sakhis." },
+        { title: "Women leaders programme", body: "Seven batches of capacity building and exposure for women leaders of SHGs and the FPO." },
+        { title: "Cluster marketing events", body: "Seven cluster events on marketing for farmers, SHGs and the FPO." },
+        { title: "Krushi Sakhi training", body: "Training of 35 Krushi Sakhis in agroecological farming." },
+        { title: "Krushi Sakhi monthly meetings", body: "Monthly meetings for Krushi Sakhis to share and learn." },
+        { title: "Krushi Sakhi exposure visits", body: "Annual exposure visits for all 35 Krushi Sakhis." },
+        { title: "Krushi Sakhi honorarium", body: "Honorarium for 35 Krushi Sakhis in Phase 1; they earn from their services thereafter." },
+        { title: "Pashu Sakhi training", body: "Training of 20 Pashu Sakhis in livestock care and ethno-veterinary practice." },
+        { title: "Pashu Sakhi monthly meetings", body: "Monthly meetings for Pashu Sakhis to share and learn." },
+        { title: "Pashu Sakhi exposure visits", body: "Annual exposure visits for all 20 Pashu Sakhis." },
+        { title: "Pashu Sakhi honorarium", body: "Honorarium for 20 Pashu Sakhis in Phase 1; they earn from their services thereafter." },
+        { title: "Training of NRM volunteers", body: "Training for NREGA mates and Rojgar Sewaks in INRM planning and mapping." },
+        { title: "INRM plan incentive", body: "An incentive to volunteers for each completed village INRM plan." },
+        { title: "Biodiversity volunteers", body: "Honorarium for 35 biodiversity volunteers in Phase 1." },
+        { title: "Gram Sabha and GP training", body: "12 cluster trainings on the GPDP, convergence and VB-G RAM G planning." },
+        { title: "Training of government functionaries", body: "Seven trainings for line-department staff on agroecology and convergence." },
+        { title: "Multi-Actor Platform", body: "A landscape platform linking Gram Sabhas, GPs, the FPO, SHGs and government departments." },
+        { title: "Block-level FPO", body: "A farmer-producer company with collection, grading, packaging and cold storage." },
+        { title: "Community Leadership Programme", body: "Three cohorts of 20 women and youth leaders for FPO, GP and cadre roles." },
+        { title: "Entrepreneurship development", body: "150 micro-enterprises owned by women and youth." },
+        { title: "Awards and innovation fund", body: "Awards for local champions and seed funding for community-led innovations." },
       ],
     },
   ],

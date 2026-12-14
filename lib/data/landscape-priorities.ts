@@ -1,8 +1,8 @@
 /**
  * Landscape Transformational Priorities — the high-level strategic priorities for
  * each landscape, transcribed verbatim from the CAT Fact Sheet Booklet
- * ("Agroecological Pathways from Eleven Landscapes", May 2026), and for ten
- * landscapes from the CAT landscape factsheets of December 2026. These sit above
+ * ("Agroecological Pathways from Eleven Landscapes", May 2026), and for every
+ * landscape except Pangi from the CAT landscape factsheets of December 2026. These sit above
  * the concrete interventions: the "what we're aiming for" before the "how".
  *
  * Code-driven (like the rest of the landscape profile) — the closed set of 11
@@ -10,11 +10,13 @@
  */
 export const LANDSCAPE_PRIORITIES: Record<string, string[]> = {
   ahwa: [
-    "Build diversified, locally rooted livelihood systems that strengthen food and nutrition security for tribal households while conserving forest and hill ecosystems.",
-    "Strengthen rainfed farming through agroecological practices, soil and water management, and diversification over intensification to reduce climate risk.",
-    "Promote low-risk, resource-conserving strategies integrating agriculture, livestock, forest-based activities, and homestead production.",
-    "Women and smallholders as key agents through strong institutions, access to knowledge, and local livelihood services.",
-    "Increase incomes, reduce distress migration, and ensure sustainable natural resource use across the Ahwa landscape.",
+    "Restore soil health and slopes through soil rejuvenation, bio-input centres, farm bunding, contour trenching and agroforestry.",
+    "Hold monsoon water for a second crop with farm ponds, renovated wells and check dams, diversion-based and solar lift irrigation, drip systems and village water budgets.",
+    "Rebuild indigenous seed and millet systems through seed champions, crop diversity blocks and an FPO-led seed and millet seed system.",
+    "Raise farm incomes through vegetables, wadi orchards and livestock: trellised vegetable clusters, fruit-tree wadis, dairy, goat and poultry units with Pashu Sakhi services.",
+    "Build fair markets and local value addition through a block-level FPO, processing hubs, the Dang Naturals brand, PGS certification, working capital and revolving funds.",
+    "Improve nutrition through millets, nutrition education in schools and anganwadis, food-and-farming models in Ashram Shalas and community campaigns.",
+    "Empower women, youth and village institutions through Krushi and Pashu Sakhis, women leaders, youth leadership cohorts, enterprise support, village INRM plans and a Multi-Actor Platform.",
   ],
   chitrakonda: [
     "Water security: Develop water resources and micro-irrigation (diversion structures, solar lifts, farm ponds) to expand rabi cultivation in a water-rich but irrigation-poor landscape.",

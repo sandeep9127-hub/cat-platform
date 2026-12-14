@@ -66,6 +66,12 @@ const NAME_TO_SLUG: Record<string, string> = {
   "technical assistance-1": "technical-assistance",
   "technical assistance-2": "technical-assistance",
   "technical assistance": "technical-assistance",
+  // Ahwa factsheet (December 2026).
+  "agriculture, horticulture and agroforestry": "agri-horti-agroforestry",
+  "forestry and ntfp": "forestry-ntfp",
+  "common services": "technical-assistance",
+  "markets and finance": "market",
+  "institutions and technical assistance": "technical-assistance",
 };
 
 function slugFor(name: string): string {
