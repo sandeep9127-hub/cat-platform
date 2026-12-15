@@ -21,6 +21,7 @@ export async function POST(req: NextRequest) {
   const limited = await rateLimit({ key: "ask_omnio", ip: getClientIp(req), limit: 4, windowSec: 60 });
   if (!limited.ok) return NextResponse.json({ error: "Too many voice sessions. Please wait a minute." }, { status: 429 });
 
+  const body = (await req.json().catch(() => ({}))) as { initial_state?: unknown };
   const session = await reserveVoice("omnio_session", SESSION_SEC * OMNIO_USD_PER_SEC);
   if (!session) {
     return NextResponse.json({ error: "Voice has reached today's limit. You can still type your question." }, { status: 429 });
@@ -30,6 +31,7 @@ export async function POST(req: NextRequest) {
     const grant = await createOmnioInteraction({
       maxSeconds: SESSION_SEC,
       reference: `hub-${session}`,
+      initialState: body.initial_state,
       signal: AbortSignal.timeout(10_000),
     });
     return NextResponse.json(grant, { headers: { "Cache-Control": "no-store" } });

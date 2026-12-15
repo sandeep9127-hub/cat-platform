@@ -95,6 +95,7 @@ export type OmnioGrant = {
 export async function createOmnioInteraction(opts: {
   maxSeconds: number;
   reference: string;
+  initialState?: unknown;
   signal?: AbortSignal;
 }): Promise<OmnioGrant> {
   const ctx = sttContext();
@@ -117,6 +118,7 @@ export async function createOmnioInteraction(opts: {
       typing_enabled: false,
       max_duration_ms: opts.maxSeconds * 1000,
       client_reference_id: opts.reference,
+      ...(opts.initialState && typeof opts.initialState === "object" ? { initial_state: opts.initialState } : {}),
     }),
   });
   if (!res.ok) {
