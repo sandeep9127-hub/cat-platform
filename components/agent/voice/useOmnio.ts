@@ -108,11 +108,12 @@ export function useOmnio(opts: {
   const conversation = useCallback(() => {
     if (convRef.current) return convRef.current;
     const c = new BrowserConversation({
-      get_grant: async ({ initial_state, signal }) => {
+      get_grant: async ({ signal }) => {
         const res = await fetch("/api/agent/omnio", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ initial_state }),
+          // No app state is sent: the server builds the whole interaction.
+          body: "{}",
           signal,
         });
         const j = (await res.json().catch(() => ({}))) as { error?: string };
