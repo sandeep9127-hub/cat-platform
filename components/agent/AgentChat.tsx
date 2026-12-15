@@ -26,7 +26,6 @@ import { ChartView, DiagramView, NoteCard } from "./ask/Visuals";
 import type { LangCode } from "@/lib/ask/languages";
 import { useVoice, type AnswerHandlers, type TurnMeta, type VoiceLang, type VoiceName } from "./voice/useVoice";
 import { TalkMode } from "./voice/VoiceUI";
-import { useOmnio } from "./voice/useOmnio";
 import { citeParts, citedNumbers, type Citation, type Msg, type ScopeOption } from "./ask/types";
 
 /**
@@ -78,7 +77,6 @@ export function AgentChat({
   const [notePdf, setNotePdf] = useState(false);
   const [voiceAvailable, setVoiceAvailable] = useState(false);
   const [voiceAgent, setVoiceAgent] = useState(false);
-  const [useOmnioEngine, setUseOmnioEngine] = useState(false);
   /** ?record=1: a staff test session; talk mode offers "Download test recording" after the call. */
   const [recordSession, setRecordSession] = useState(false);
   /** Voice agent asked to show the sources inside talk mode. */
@@ -120,13 +118,9 @@ export function AgentChat({
 
   /* ─── send ─── */
   const send = useCallback(
-    async (text: string, opts?: { scope?: string | null; history?: Msg[]; voice?: boolean; handlers?: AnswerHandlers; lang?: LangCode; turn?: TurnMeta; channel?: "omnio" }) => {
+    async (text: string, opts?: { scope?: string | null; history?: Msg[]; voice?: boolean; handlers?: AnswerHandlers; lang?: LangCode; turn?: TurnMeta }) => {
       const trimmed = text.trim();
-      if (!trimmed || answeringRef.current) {
-        // A voice tool waiting on this answer must hear back rather than hang.
-        if (trimmed) opts?.handlers?.onError("Another answer is still coming. Ask again in a moment.");
-        return;
-      }
+      if (!trimmed || answeringRef.current) return;
       // A previous answer may still be fetching its follow-ups: let it go.
       abortRef.current?.abort();
       const reqId = ++reqSeq.current;
@@ -162,7 +156,7 @@ export function AgentChat({
             messages: next.map((m) => ({ role: m.role, content: m.content })),
             scope: useScope,
             // Voice turns carry the language heard (or fixed in the picker); typed ones are detected on the server.
-            ...(voiceTurn ? { voice: true, ...(opts?.lang ? { language: opts.lang } : {}), ...(opts?.turn ? { turn: opts.turn } : {}), ...(opts?.channel ? { channel: opts.channel } : {}) } : {}),
+            ...(voiceTurn ? { voice: true, ...(opts?.lang ? { language: opts.lang } : {}), ...(opts?.turn ? { turn: opts.turn } : {}) } : {}),
           }),
         });
 
@@ -292,7 +286,7 @@ export function AgentChat({
   };
 
   /* ─── voice ─── */
-  const cascade = useVoice({
+  const voice = useVoice({
     ask: (q, handlers, lang, turn) => void send(q, { voice: true, handlers, lang, turn }),
     stopAnswer: () => abortRef.current?.abort(),
     // Talking over a spoken answer tags it "Interrupted", even when its text had finished.
@@ -309,14 +303,6 @@ export function AgentChat({
     agent: voiceAgent,
     record: voiceAgent && recordSession,
   });
-  // Talk mode on Soniox Omnio (OMNIO=on on the server, ?engine=omnio in the address): same screen,
-  // Omnio runs the conversation and asks the Hub through the chat's own send().
-  const omnio = useOmnio({
-    ask: (q, handlers, lang) => void send(q, { voice: true, handlers, lang, channel: "omnio" }),
-    stopAnswer: () => abortRef.current?.abort(),
-    showSources: () => setTalkSourcesOpen(true),
-  });
-  const voice = useOmnioEngine ? omnio : cascade;
   const voiceOn = voice.state !== "off";
   voiceStartRef.current = voice.start;
   /** Open full-screen talk mode and start listening (from a tap, so the browser allows sound). */
@@ -393,7 +379,6 @@ export function AgentChat({
         setNotePdf(!!info.notePdf);
         setVoiceAvailable(!!info.voice);
         setVoiceAgent(!!info.voiceAgent);
-        setUseOmnioEngine(!!info.omnio && new URLSearchParams(window.location.search).get("engine") === "omnio");
         if (wantVoice && info.voice && !initialQuestion) {
           // Browsers often block sound on a page nobody has tapped yet; then
           // offer a clear button instead of starting a session that can't speak.

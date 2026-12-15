@@ -14,7 +14,6 @@ import { embedQuery as embedQueryVector, embeddingsEnabled } from "@/lib/ai/embe
 import { LANDSCAPES } from "@/lib/data/landscapes";
 import { rateLimit, getClientIp } from "@/lib/security/ratelimit";
 import { askV2, askV2History, libraryStats } from "@/lib/ask/v2";
-import { omnioEnabled } from "@/lib/ask/omnio";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -128,8 +127,6 @@ export async function GET(req: NextRequest) {
     voice: askV2Enabled() && process.env.ASK_VOICE === "on" && !!process.env.SONIOX_API_KEY,
     // Voice agent turn-taking and tools (docs/voice-agent-plan.md); off unless VOICE_AGENT=on.
     voiceAgent: askV2Enabled() && process.env.ASK_VOICE === "on" && process.env.VOICE_AGENT === "on",
-    // Talk mode on Soniox Omnio (lib/ask/omnio.ts); off unless OMNIO=on. ?engine=omnio picks it.
-    omnio: omnioEnabled(),
   });
 }
 

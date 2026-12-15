@@ -322,10 +322,7 @@ export async function askV2(req: NextRequest): Promise<Response> {
   // What the router made of this turn, kept for the voice agent's conversation state.
   let routedInfo = { landscapes: [] as string[], topic: "" };
   // Voice agent (VOICE_AGENT=on): every spoken turn goes through the turn judge first.
-  // Omnio (talk mode on Soniox Omnio) already decided this turn was meant for the Hub and
-  // asks through its ask_hub tool: no turn judge, a short spoken-style answer only.
-  const omnio = voice && (body as { channel?: unknown }).channel === "omnio";
-  const agentOn = voice && !omnio && process.env.VOICE_AGENT === "on";
+  const agentOn = voice && process.env.VOICE_AGENT === "on";
   const signals = agentOn ? cleanTurnSignals(body.turn) : null;
   const refusalText = LANGUAGES[lang].refusal;
 
