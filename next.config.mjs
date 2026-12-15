@@ -62,14 +62,16 @@ const nextConfig = {
     // Production (next build) does not need it, so the strict CSP is kept for prod.
     const isDev = process.env.NODE_ENV !== "production";
     const devScriptToken = isDev ? " 'unsafe-" + "eval'" : "";
-    // Ask voice streams speech to and from Soniox over WebSockets (only these two hosts).
-    const soniox = "wss://stt-rt.soniox.com wss://tts-rt.soniox.com";
+    // Ask voice streams speech to and from Soniox over WebSockets (only these hosts;
+    // interactions-rt carries talk mode on Soniox Omnio).
+    const soniox = "wss://stt-rt.soniox.com wss://tts-rt.soniox.com wss://interactions-rt.soniox.com";
     const connectSrc = isDev ? "connect-src 'self' https: ws: wss:" : `connect-src 'self' https: ${soniox}`;
     // unpkg.com hosts Leaflet + markercluster for the Organisations Atlas map
     // (the only third-party runtime asset; the basemap itself is our own GeoJSON,
     // no tile server). Allowed for scripts + styles so the map can load.
-    const csp =
-      `default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; img-src 'self' data: blob: https:; script-src 'self' 'unsafe-inline' https://unpkg.com https://static.cloudflareinsights.com${devScriptToken}; style-src 'self' 'unsafe-inline' https://unpkg.com; font-src 'self' data:; ${connectSrc}; frame-src https://www.youtube-nocookie.com https://www.youtube.com; media-src 'self' https:`;
+    const cspWith = (scriptExtra) =>
+      `default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; img-src 'self' data: blob: https:; script-src 'self' 'unsafe-inline' https://unpkg.com https://static.cloudflareinsights.com${scriptExtra}${devScriptToken}; style-src 'self' 'unsafe-inline' https://unpkg.com; font-src 'self' data:; ${connectSrc}; frame-src https://www.youtube-nocookie.com https://www.youtube.com; media-src 'self' https:`;
+    const csp = cspWith("");
     return [
       {
         // /hr is Team Flow, which sends its own security headers (it loads its own fonts).
@@ -93,7 +95,11 @@ const nextConfig = {
         // Talk mode (Ask the Hub) is the only page that needs the microphone: the Hub's own
         // origin only, never embedded frames. Overrides the rule above for this path.
         source: "/agent",
-        headers: [{ key: "Permissions-Policy", value: "camera=(), microphone=(self), geolocation=()" }],
+        headers: [
+          { key: "Permissions-Policy", value: "camera=(), microphone=(self), geolocation=()" },
+          // The Soniox Web SDK (talk mode on Omnio) loads its audio worklets from blob: URLs.
+          { key: "Content-Security-Policy", value: cspWith(" blob:") },
+        ],
       },
     ];
   },

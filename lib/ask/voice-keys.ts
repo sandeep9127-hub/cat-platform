@@ -24,7 +24,7 @@ const IST_DAY_START = sql`(date_trunc('day', now() AT TIME ZONE 'Asia/Kolkata') 
  * in one statement, so parallel requests can't all slip past the check.
  * Returns the reservation id, or null when the cap would be exceeded.
  */
-export async function reserveVoice(task: "voice_session" | "voice_answer", cost: number): Promise<string | null> {
+export async function reserveVoice(task: "voice_session" | "voice_answer" | "omnio_session", cost: number): Promise<string | null> {
   const cap = poolDailyCapUsd("voice");
   return db.transaction(async (tx) => {
     // Serialise reservations; the INSERT below runs as a new statement after the
@@ -32,7 +32,7 @@ export async function reserveVoice(task: "voice_session" | "voice_answer", cost:
     await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext('cat.voice_budget'))`);
     const r = (await tx.execute(sql`
       INSERT INTO "cat".ai_usage (task, pool, model, cost_usd, stop_reason)
-      SELECT ${task}, 'voice', ${task === "voice_session" ? "soniox stt-rt-v6" : "soniox tts-rt-v2"}, ${cost}, 'reserved'
+      SELECT ${task}, 'voice', ${task === "voice_session" ? "soniox stt-rt-v6" : task === "omnio_session" ? "soniox omnio-v1" : "soniox tts-rt-v2"}, ${cost}, 'reserved'
       WHERE (SELECT coalesce(sum(cost_usd), 0) FROM "cat".ai_usage
              WHERE pool = 'voice' AND created_at >= ${IST_DAY_START}) + ${cost} <= ${cap}
       RETURNING id`)) as unknown as { rows: { id: string }[] };
