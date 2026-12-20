@@ -9,7 +9,9 @@ const category = (slug: string | undefined) =>
   slug && Object.prototype.hasOwnProperty.call(CATEGORY_BY_SLUG, slug) ? CATEGORY_BY_SLUG[slug] : undefined;
 import { solutionHeroWeb, glanceIconWeb, type GlanceKey } from "@/lib/design/solution-art";
 
-export const dynamic = "force-dynamic";
+// Cached for a minute and rebuilt in the background. If the database is slow or down, the last good page keeps being served.
+export const dynamic = "force-static";
+export const revalidate = 60;
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;

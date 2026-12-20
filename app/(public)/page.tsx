@@ -29,7 +29,8 @@ import { StaggerReveal } from "@/components/ui/StaggerReveal";
 import { Reveal } from "@/components/ui/Reveal";
 import Link from "next/link";
 
-export const dynamic = "force-dynamic";
+// Cached for a minute and rebuilt in the background. If the database is slow or down, the last good page keeps being served.
+export const dynamic = "force-static";
 
 export const revalidate = 60;
 
