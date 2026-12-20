@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { GROUPS, INBOX } from "./AdminNav";
 
 /** Cmd/Ctrl+K: type a few letters, press Enter, jump to any admin page. */
-export function QuickJump({ isAdmin }: { isAdmin: boolean }) {
+export function QuickJump({ isAdmin, hideTrigger }: { isAdmin: boolean; hideTrigger?: boolean }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
@@ -32,9 +32,9 @@ export function QuickJump({ isAdmin }: { isAdmin: boolean }) {
 
   return (
     <>
-      <button type="button" onClick={() => { setOpen(true); setQ(""); setI(0); }} className="hidden md:inline font-mono text-[11px] uppercase tracking-[0.12em] text-muted hover:text-teal border border-line rounded-full px-2.5 py-1">
+      {!hideTrigger && <button type="button" onClick={() => { setOpen(true); setQ(""); setI(0); }} className="hidden md:inline font-mono text-[11px] uppercase tracking-[0.12em] text-muted hover:text-teal border border-line rounded-full px-2.5 py-1">
         Jump to… <span className="opacity-60">⌘K</span>
-      </button>
+      </button>}
       {open && (
         <div className="fixed inset-0 z-50 bg-black/30 flex items-start justify-center pt-[15vh] px-4" onClick={() => setOpen(false)}>
           <div className="w-full max-w-[480px] rounded-card bg-paper border border-line shadow-xl overflow-hidden" onClick={(e) => e.stopPropagation()}>

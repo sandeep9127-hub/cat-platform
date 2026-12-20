@@ -13,45 +13,46 @@ import { ChevronDown, Menu, X } from "lucide-react";
  * every group as a list. Hrefs must stay as they are: other branches link to
  * them, and the merge check compares this list with release/hub-v2.
  */
-type Item = { href: string; label: string; adminOnly?: boolean };
-type Group = { label: string; items: Item[] };
+export type Item = { href: string; label: string; adminOnly?: boolean };
+export type Group = { label: string; items: Item[] };
 
 export const INBOX: Item = { href: "/admin/inbox", label: "Inbox" };
 
+/** Four groups, like the Zendesk / Slite references: what needs a decision, what we publish, our data, and people. */
 export const GROUPS: Group[] = [
+  {
+    label: "Review",
+    items: [
+      { href: "/admin/submissions", label: "Submissions" },
+      { href: "/admin/access-requests", label: "Access requests" },
+      { href: "/admin/candidates", label: "Discovery" },
+      { href: "/admin/budget-changes", label: "Budget changes" },
+      { href: "/admin/report-changes", label: "Report changes" },
+    ],
+  },
   {
     label: "Content",
     items: [
       { href: "/admin/factsheets", label: "Fact sheets" },
+      { href: "/admin/landscapes", label: "Landscapes" },
       { href: "/admin/documents", label: "Documents" },
       { href: "/admin/briefs", label: "Briefs" },
-      { href: "/admin/report-changes", label: "Report changes" },
-      { href: "/admin/landscapes", label: "Landscapes" },
       { href: "/admin/sources", label: "Sources" },
     ],
   },
   {
-    label: "Budgets",
-    items: [
-      { href: "/admin/budget-changes", label: "Budget changes" },
-      { href: "/admin/budget-tables", label: "Investment dashboard" },
-      { href: "/admin/access-requests", label: "Access requests" },
-    ],
-  },
-  {
-    label: "Directory",
+    label: "Data",
     items: [
       { href: "/admin/organizations", label: "Organisations" },
-      { href: "/admin/submissions", label: "Submissions" },
-      { href: "/admin/candidates", label: "Discovery" },
+      { href: "/admin/budget-tables", label: "Investment dashboard" },
+      { href: "/admin/quality", label: "Quality" },
     ],
   },
   {
-    label: "System",
+    label: "People",
     items: [
-      { href: "/admin/quality", label: "Quality" },
-      { href: "/admin/audit", label: "Audit" },
       { href: "/admin/team", label: "Team", adminOnly: true },
+      { href: "/admin/audit", label: "Audit log" },
       { href: "/admin/account", label: "Account" },
     ],
   },

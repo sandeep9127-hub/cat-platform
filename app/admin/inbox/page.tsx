@@ -38,7 +38,7 @@ export default async function Inbox({ searchParams }: { searchParams: Promise<{ 
   const mineCount = all.filter((i) => i.assigned_to === me && !isSnoozed(i.snoozed_until)).length;
   const snoozedCount = all.filter((i) => isSnoozed(i.snoozed_until)).length;
   const chip = (href: string, label: string, n: number, on: boolean) => (
-    <Link href={href} className={`rounded-full border px-3 py-1 text-[12.5px] ${on ? "bg-teal text-paper border-teal" : "border-line text-ink-soft hover:border-teal"}`}>
+    <Link href={href} className={`rounded-lg px-3 h-8 inline-flex items-center text-[13px] ${on ? "bg-deep-teal text-paper" : "bg-black/[0.045] text-ink-soft hover:text-ink"}`}>
       {label} <span className="tabular-nums opacity-80">{n}</span>
     </Link>
   );
@@ -46,8 +46,8 @@ export default async function Inbox({ searchParams }: { searchParams: Promise<{ 
   return (
     <div className="space-y-5">
       <header>
-        <h1 className="font-serif text-[28px] text-deep-teal">Inbox</h1>
-        <p className="text-[14px] text-muted max-w-[760px] mt-1">
+        <h1 className="font-sans font-semibold text-[22px] tracking-[-0.02em] text-ink m-0">Inbox</h1>
+        <p className="text-[13.5px] text-muted max-w-[760px] mt-0.5 m-0">
           Everything waiting for an editor, oldest first. Open an item to decide it on its own screen. Amber means waiting
           3+ days, red 7+.
         </p>
@@ -60,15 +60,15 @@ export default async function Inbox({ searchParams }: { searchParams: Promise<{ 
         {snoozedCount > 0 && chip("/admin/inbox?snoozed=1", "Snoozed", snoozedCount, !!sp.snoozed)}
       </nav>
       {visible.length === 0 ? (
-        <p className="text-[14px] text-muted">Nothing here. All caught up.</p>
+        <div className="rounded-xl border border-dashed border-line py-16 text-center"><p className="text-[15px] text-ink m-0">You're all caught up</p><p className="text-[13px] text-muted mt-1 m-0">Nothing is waiting for an editor.</p></div>
       ) : (
-        <ul className="rounded-[10px] border border-line divide-y divide-line">
+        <ul className="list-none p-0 m-0 rounded-xl border border-line divide-y divide-line overflow-hidden bg-white">
           {visible.map((i) => {
             const age = Math.floor((now - new Date(i.created_at).getTime()) / DAY);
             const tone = age >= 7 ? "bg-red-alert/10 text-red-alert border-red-alert/30" : age >= 3 ? "bg-amber/20 text-deep-teal border-amber/40" : "bg-paper text-muted border-line";
             const assignable = i.kind !== "budget_changes";
             return (
-              <li key={`${i.kind}:${i.ref_id}`} className="flex flex-wrap items-center gap-3 px-4 py-2.5">
+              <li key={`${i.kind}:${i.ref_id}`} className="flex flex-wrap items-center gap-3 px-4 py-3 hover:bg-cream/60">
                 <span className={`rounded-[5px] border px-1.5 py-0.5 font-mono text-[11px] tabular-nums ${tone}`}>{age}d</span>
                 <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-muted min-w-[150px]">{KIND_LABEL[i.kind]}</span>
                 <Link href={i.href} className="min-w-0 flex-1 text-[14px] text-ink hover:text-teal">

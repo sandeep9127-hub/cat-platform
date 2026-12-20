@@ -197,8 +197,9 @@ function checksFor(s: Sub, known: Set<string>): Check[] {
 }
 
 const REASONS = ["Duplicate", "Test entry", "Not an agroecology organisation", "Missing or wrong details: asked to resubmit", "Other"];
-const mono = "font-mono text-[11px] uppercase tracking-[0.12em] text-muted";
+const label = "text-[11px] font-medium uppercase tracking-[0.08em] text-muted";
 const dot = { ok: "bg-teal", warn: "bg-amber-deep", block: "bg-red-alert" } as const;
+const worstOf = (cs: Check[]) => (cs.some((c) => c.level === "block") ? "block" : cs.some((c) => c.level === "warn") ? "warn" : "ok");
 
 export default async function SubmissionsPage({
   searchParams,
@@ -219,53 +220,54 @@ export default async function SubmissionsPage({
   const counts = (await db.execute(sql`SELECT status, count(*)::int n FROM "cat".org_submissions GROUP BY status`)) as unknown as { rows: { status: string; n: number }[] };
   const byStatus = Object.fromEntries(counts.rows.map((x) => [x.status, x.n]));
   const days = (d: string) => Math.floor((Date.now() - new Date(d).getTime()) / 86400000);
+  const pill = (on: boolean) => `px-3 h-8 inline-flex items-center rounded-md text-[13px] ${on ? "bg-white text-ink font-medium shadow-sm ring-1 ring-line" : "text-ink-soft hover:text-ink"}`;
 
   return (
-    <div className="space-y-5">
-      <header className="flex flex-wrap items-end justify-between gap-3">
+    <div className="space-y-4">
+      <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <span className="mono-label">Review queue</span>
-          <h1 className="font-serif text-[34px] sm:text-[40px] font-normal tracking-[-0.02em] text-ink mt-1">Organisation submissions</h1>
+          <h1 className="font-sans font-semibold text-[22px] tracking-[-0.02em] text-ink m-0">Submissions</h1>
+          <p className="text-[13.5px] text-muted mt-0.5 m-0">New organisations and edit suggestions from the Organisations Atlas.</p>
         </div>
-        <nav className="flex gap-2 text-[13px]">
-          <Link href="/admin/submissions" className={`px-3 py-1.5 rounded-full border ${tab === "pending" ? "bg-deep-teal text-paper border-deep-teal" : "border-line text-ink-soft"}`}>Waiting ({byStatus.pending ?? 0})</Link>
-          <Link href="/admin/submissions?tab=done" className={`px-3 py-1.5 rounded-full border ${tab === "done" ? "bg-deep-teal text-paper border-deep-teal" : "border-line text-ink-soft"}`}>Decided ({(byStatus.approved ?? 0) + (byStatus.rejected ?? 0)})</Link>
+        <nav className="inline-flex p-1 rounded-lg bg-black/[0.045]">
+          <Link href="/admin/submissions" className={pill(tab === "pending")}>Waiting <span className="ml-1.5 tabular-nums text-muted">{byStatus.pending ?? 0}</span></Link>
+          <Link href="/admin/submissions?tab=done" className={pill(tab === "done")}>Decided <span className="ml-1.5 tabular-nums text-muted">{(byStatus.approved ?? 0) + (byStatus.rejected ?? 0)}</span></Link>
         </nav>
       </header>
 
-      {sp.ok === "approved" && <div className="rounded-card border border-teal/30 bg-teal/10 text-deep-teal px-4 py-3 text-[13.5px]">Approved and published to the directory.</div>}
-      {sp.error === "confirm" && <div className="rounded-card border border-red-alert/30 bg-red-alert/10 text-red-alert px-4 py-3 text-[13.5px]">This one has open problems. Tick “I have checked these, approve anyway” first.</div>}
+      {sp.ok === "approved" && <div className="rounded-lg bg-teal/10 text-deep-teal px-4 py-2.5 text-[13.5px]">Approved and published to the directory.</div>}
+      {sp.error === "confirm" && <div className="rounded-lg bg-red-alert/10 text-red-alert px-4 py-2.5 text-[13.5px]">This one has open problems. Tick “I have checked these, approve anyway” first.</div>}
 
       {subs.length === 0 ? (
-        <div className="rounded-card border border-line bg-cream p-8 text-center">
-          <p className="font-serif italic text-[17px] text-ink-soft">{tab === "pending" ? "Nothing waiting for review." : "Nothing decided yet."}</p>
+        <div className="rounded-xl border border-dashed border-line py-16 text-center">
+          <p className="text-[15px] text-ink m-0">{tab === "pending" ? "You're all caught up" : "Nothing decided yet"}</p>
+          <p className="text-[13px] text-muted mt-1 m-0">{tab === "pending" ? "New submissions from the Atlas form will appear here, and the approvers are emailed." : "Approved and rejected submissions are listed here."}</p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-[340px_1fr] gap-5 items-start">
-          <ul className="list-none p-0 m-0 rounded-card border border-line divide-y divide-line overflow-hidden bg-paper">
+        <div className="grid grid-cols-1 lg:grid-cols-[300px_minmax(0,1fr)] xl:grid-cols-[300px_minmax(0,1fr)_260px] rounded-xl border border-line overflow-hidden bg-white min-h-[560px]">
+          <ul className="list-none p-0 m-0 divide-y divide-line lg:border-r lg:border-line bg-white max-h-[78vh] overflow-y-auto">
             {subs.map((s) => {
-              const cs = checksFor(s, known);
-              const worst = cs.some((c) => c.level === "block") ? "block" : cs.some((c) => c.level === "warn") ? "warn" : "ok";
+              const worst = worstOf(checksFor(s, known));
               const age = days(s.created_at);
+              const on = sel?.id === s.id;
               return (
                 <li key={s.id}>
-                  <Link href={`/admin/submissions?${tab === "done" ? "tab=done&" : ""}id=${s.id}`} className={`block px-4 py-3 hover:bg-cream ${sel?.id === s.id ? "bg-cream" : ""}`}>
+                  <Link href={`/admin/submissions?${tab === "done" ? "tab=done&" : ""}id=${s.id}`} className={`block px-4 py-3 ${on ? "bg-cream" : "hover:bg-cream/60"}`}>
                     <div className="flex items-center gap-2">
                       <span className={`w-2 h-2 rounded-full shrink-0 ${dot[worst]}`} />
-                      <span className="text-[14px] text-ink truncate">{s.name || "(no name)"}</span>
-                      {tab === "done" && <span className="ml-auto text-[11px] text-muted">{s.status}</span>}
+                      <span className="text-[13.5px] font-medium text-ink truncate">{s.name || "(no name)"}</span>
+                      <span className="ml-auto text-[11.5px] text-muted shrink-0 tabular-nums">{tab === "done" ? s.status : `${age}d`}</span>
                     </div>
-                    <div className="text-[12px] text-muted mt-0.5 pl-4 truncate">
-                      {s.target_org_id ? "Edit" : "New"} · {[s.district, s.state].filter(Boolean).join(", ") || "no place"}
-                      {tab === "pending" && age >= 7 ? <span className="text-amber-deep"> · waiting {age} days</span> : tab === "pending" ? ` · ${age}d` : ""}
-                    </div>
+                    <p className="m-0 mt-0.5 pl-4 text-[12.5px] text-muted truncate">
+                      {s.target_org_id ? "Edit" : "New"} · {[s.district, s.state].filter(Boolean).join(", ") || "no place given"}
+                    </p>
+                    {tab === "pending" && age >= 7 && <p className="m-0 mt-1 pl-4 text-[11.5px] text-amber-deep">Waiting {age} days</p>}
                   </Link>
                 </li>
               );
             })}
           </ul>
-
-          {missing && <div className="rounded-card border border-line bg-cream p-6 text-[14px] text-ink-soft">That submission was not found, or it has already been decided. Pick one from the list.</div>}
+          {missing && <div className="p-8 text-[14px] text-ink-soft xl:col-span-2">That submission was not found, or it has already been decided. Pick one from the list.</div>}
           {sel && <Detail s={sel} checks={checksFor(sel, known)} pending={tab === "pending"} />}
         </div>
       )}
@@ -275,86 +277,102 @@ export default async function SubmissionsPage({
 
 function Detail({ s, checks, pending }: { s: Sub; checks: Check[]; pending: boolean }) {
   const issues = checks.filter((c) => c.level !== "ok");
+  const worst = worstOf(checks);
+  const places = Array.isArray(s.locations) ? s.locations : [];
   return (
-    <section className="rounded-card border border-line bg-paper p-6 space-y-5 lg:sticky lg:top-20">
-      <div>
-        <span className="font-mono text-[11px] uppercase tracking-[0.14em] px-2 py-0.5 rounded-full bg-amber/25 text-deep-teal">
-          {s.target_org_id ? "Edit suggestion" : "New organisation"}
-        </span>
-        <h2 className="font-serif text-[26px] text-ink mt-2">{s.name || "(no name)"}</h2>
-        <p className="text-[13px] text-ink-soft">{[s.org_type, s.contact_person].filter(Boolean).join(" · ")} · submitted {new Date(s.created_at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</p>
-      </div>
-
-      {pending && (
-        <div className={`rounded-card px-4 py-3 text-[13.5px] border ${
-          checks.some((c) => c.level === "block") ? "border-red-alert/30 bg-red-alert/10 text-red-alert"
-          : issues.length ? "border-amber-deep/30 bg-amber-deep/10 text-amber-deep" : "border-teal/30 bg-teal/10 text-deep-teal"}`}>
-          {checks.some((c) => c.level === "block")
-            ? "Suggested: fix or reject. It has a problem that would publish wrong or incomplete information."
-            : issues.length ? "Suggested: look at the amber points, then approve." : "Suggested: approve. All checks passed."}
-          <span className="opacity-70"> The decision is yours.</span>
+    <>
+      <section className="p-6 min-w-0 space-y-6">
+        <div>
+          <div className="flex items-center gap-2">
+            <span className="inline-flex items-center h-6 px-2 rounded-md bg-amber/25 text-deep-teal text-[11.5px] font-medium">{s.target_org_id ? "Edit suggestion" : "New organisation"}</span>
+            <span className="text-[12.5px] text-muted">submitted {new Date(s.created_at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</span>
+          </div>
+          <h2 className="font-sans font-semibold text-[22px] tracking-[-0.02em] text-ink mt-2 mb-0">{s.name || "(no name)"}</h2>
+          <p className="text-[13.5px] text-ink-soft mt-1 m-0">{[s.org_type, s.contact_person].filter(Boolean).join(" · ")}</p>
         </div>
-      )}
 
-      <div>
-        <h3 className={mono}>Checks</h3>
-        <ul className="list-none p-0 mt-2 space-y-1.5">
-          {checks.map((c, i) => (
-            <li key={i} className="flex gap-2.5 text-[13.5px]">
-              <span className={`mt-1.5 w-2 h-2 rounded-full shrink-0 ${dot[c.level]}`} />
-              <span><span className="text-ink">{c.label}</span>{c.detail && <span className="text-muted"> — {c.detail}</span>}</span>
-            </li>
-          ))}
-        </ul>
-      </div>
-
-      <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3 text-[13.5px]">
-        {cleanWebsite(s.website) && <Field label="Website that will be published" value={cleanWebsite(s.website)!} wide />}
-        {Array.isArray(s.locations) && s.locations.length > 0 && (
-          <Field label={`Places (${s.locations.length})`} value={s.locations.map((l) => [l.block, l.district, l.state].filter(Boolean).join(", ")).join(" · ")} wide />
+        {pending && (
+          <div className={`rounded-lg px-4 py-3 text-[13.5px] ${worst === "block" ? "bg-red-alert/10 text-red-alert" : worst === "warn" ? "bg-amber-deep/10 text-amber-deep" : "bg-teal/10 text-deep-teal"}`}>
+            {worst === "block"
+              ? "Suggested: fix or reject. It has a problem that would publish wrong or incomplete information."
+              : worst === "warn" ? "Suggested: look at the amber points, then approve." : "Suggested: approve. All checks passed."}
+            <span className="opacity-70"> The decision is yours.</span>
+          </div>
         )}
-        {s.domains && s.domains.length > 0 && <Field label="Domains" value={s.domains.join(" · ")} wide />}
-        {s.contact_email && <Field label="Contact email" value={s.contact_email} />}
-        {s.comments && <Field label="Notes" value={s.comments} wide />}
-        {s.submitter_note && <Field label="Submitter note" value={s.submitter_note} wide />}
-      </dl>
 
-      {pending ? (
-        <div className="border-t border-line pt-4 space-y-4">
-          <form action={approve} className="space-y-3">
-            <input type="hidden" name="id" value={s.id} />
-            {issues.length > 0 && (
-              <label className="flex items-start gap-2 text-[13px] text-ink-soft">
-                <input type="checkbox" name="anyway" className="mt-1" />
-                I have checked these {issues.length} point{issues.length > 1 ? "s" : ""}, approve anyway
-              </label>
-            )}
-            <button className="px-5 py-2.5 rounded-card bg-deep-teal text-paper font-mono text-[11px] uppercase tracking-[0.12em] hover:bg-[#17423f] transition-colors">
-              Approve and publish
-            </button>
-          </form>
-          <form action={reject} className="flex flex-wrap items-center gap-2">
-            <input type="hidden" name="id" value={s.id} />
-            <select name="reason" className="px-3 py-2 rounded-card bg-paper border border-line text-[13px]">
-              {REASONS.map((x) => <option key={x}>{x}</option>)}
-            </select>
-            <button className="px-4 py-2 rounded-card border border-line text-muted font-mono text-[11px] uppercase tracking-[0.12em] hover:text-red-alert hover:border-red-alert transition-colors">
-              Reject
-            </button>
-          </form>
+        <div>
+          <h3 className={`${label} m-0`}>Checks</h3>
+          <ul className="list-none p-0 mt-2.5 mb-0 space-y-2">
+            {checks.map((c, i) => (
+              <li key={i} className="flex gap-2.5 text-[13.5px]">
+                <span className={`mt-[7px] w-2 h-2 rounded-full shrink-0 ${dot[c.level]}`} />
+                <span><span className="text-ink">{c.label}</span>{c.detail && <span className="text-muted"> — {c.detail}</span>}</span>
+              </li>
+            ))}
+          </ul>
         </div>
-      ) : (
-        <p className="text-[13px] text-muted border-t border-line pt-4">Status: {s.status}</p>
-      )}
-    </section>
+
+        <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-4 text-[13.5px] m-0">
+          {cleanWebsite(s.website) && <Field label="Website that will be published" value={cleanWebsite(s.website)!} wide />}
+          {places.length > 0 && <Field label={`Places (${places.length})`} value={places.map((l) => [l.block, l.district, l.state].filter(Boolean).join(", ")).join(" · ")} wide />}
+          {s.domains && s.domains.length > 0 && <Field label="Domains" value={s.domains.join(" · ")} wide />}
+          {s.comments && <Field label="Notes" value={s.comments} wide />}
+          {s.submitter_note && <Field label="Submitter note" value={s.submitter_note} wide />}
+        </dl>
+
+        {pending ? (
+          <div className="border-t border-line pt-5 space-y-4">
+            <form action={approve} className="flex flex-wrap items-center gap-4">
+              <input type="hidden" name="id" value={s.id} />
+              <button className="h-10 px-5 rounded-lg bg-deep-teal text-paper text-[13.5px] font-medium hover:bg-[#17423f] transition-colors">Approve and publish</button>
+              {issues.length > 0 && (
+                <label className="flex items-center gap-2 text-[13px] text-ink-soft">
+                  <input type="checkbox" name="anyway" />
+                  I have checked these {issues.length} point{issues.length > 1 ? "s" : ""}, approve anyway
+                </label>
+              )}
+            </form>
+            <form action={reject} className="flex flex-wrap items-center gap-2">
+              <input type="hidden" name="id" value={s.id} />
+              <select name="reason" className="h-9 px-3 rounded-lg bg-white ring-1 ring-line text-[13px]">
+                {REASONS.map((x) => <option key={x}>{x}</option>)}
+              </select>
+              <button className="h-9 px-4 rounded-lg ring-1 ring-line text-[13px] text-ink-soft hover:text-red-alert hover:ring-red-alert transition-colors">Reject</button>
+            </form>
+          </div>
+        ) : (
+          <p className="text-[13px] text-muted border-t border-line pt-4 m-0">Status: {s.status}</p>
+        )}
+      </section>
+
+      <aside className="hidden xl:block border-l border-line bg-cream/50 p-5 space-y-5 text-[13px]">
+        <h3 className={`${label} m-0`}>Details</h3>
+        <Prop k="Status" v={pending ? "Waiting" : s.status} />
+        <Prop k="Type" v={s.target_org_id ? "Edit suggestion" : "New organisation"} />
+        <Prop k="Organisation type" v={s.org_type || "—"} />
+        <Prop k="Contact" v={s.contact_person || "—"} />
+        <Prop k="Email" v={s.contact_email || "—"} />
+        <Prop k="Places" v={String(places.length || (s.state || s.district ? 1 : 0))} />
+        <Prop k="Waiting" v={`${Math.floor((Date.now() - new Date(s.created_at).getTime()) / 86400000)} days`} />
+      </aside>
+    </>
   );
 }
 
-function Field({ label, value, wide }: { label: string; value: string; wide?: boolean }) {
+function Prop({ k, v }: { k: string; v: string }) {
+  return (
+    <div className="grid grid-cols-[88px_1fr] gap-2 items-baseline">
+      <span className="text-muted">{k}</span>
+      <span className="text-ink break-words">{v}</span>
+    </div>
+  );
+}
+
+function Field({ label: l, value, wide }: { label: string; value: string; wide?: boolean }) {
   return (
     <div className={wide ? "sm:col-span-2" : ""}>
-      <dt className={mono}>{label}</dt>
-      <dd className="text-ink mt-0.5 break-words">{value}</dd>
+      <dt className={label}>{l}</dt>
+      <dd className="text-ink mt-1 m-0 break-words">{value}</dd>
     </div>
   );
 }
