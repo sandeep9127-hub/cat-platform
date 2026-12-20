@@ -1,8 +1,10 @@
 import { sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { auth } from "@/auth";
 import { writeAudit } from "@/lib/audit";
+import Link from "next/link";
 import { isLibraryDomain } from "@/lib/data/domains";
 
 export const dynamic = "force-dynamic";
@@ -69,6 +71,10 @@ async function approve(formData: FormData) {
   const r = await db.execute(sql`SELECT * FROM "cat".org_submissions WHERE id = ${id} AND status = 'pending'`);
   const sub = (r as unknown as { rows: Sub[] }).rows[0];
   if (!sub) return;
+  // Server-side guard: a submission with problems needs the reviewer's explicit "approve anyway" tick.
+  const known = await knownOrgNames();
+  const problems = checksFor(sub, known).filter((c) => c.level !== "ok");
+  if (problems.length && formData.get("anyway") !== "on") redirect(`/admin/submissions?id=${id}&error=confirm`);
 
   // Every place the submitter listed; older rows only have the single legacy columns.
   let locs: SubLoc[] = Array.isArray(sub.locations) ? sub.locations : [];
@@ -140,6 +146,7 @@ async function approve(formData: FormData) {
   });
   revalidatePath("/admin/submissions");
   revalidatePath("/organizations");
+  redirect("/admin/submissions?ok=approved");
 }
 
 async function reject(formData: FormData) {
@@ -151,140 +158,190 @@ async function reject(formData: FormData) {
   await writeAudit({
     actorUserId: a.id, actorEmail: a.email,
     action: "submission.rejected", entityType: "org_submission", entityId: id,
+    meta: { reason: String(formData.get("reason") || "") },
   });
   revalidatePath("/admin/submissions");
+  redirect("/admin/submissions");
 }
 
-export default async function SubmissionsPage() {
-  const r = await db.execute(sql`
-    SELECT * FROM "cat".org_submissions WHERE status = 'pending' ORDER BY created_at DESC
-  `);
-  const subs = (r as unknown as { rows: Sub[] }).rows;
+type Check = { level: "ok" | "warn" | "block"; label: string; detail?: string };
 
-  const counts = await db.execute(sql`
-    SELECT status, count(*)::int n FROM "cat".org_submissions GROUP BY status
-  `);
-  const byStatus = Object.fromEntries(
-    (counts as unknown as { rows: { status: string; n: number }[] }).rows.map((x) => [x.status, x.n])
-  );
+async function knownOrgNames(): Promise<Set<string>> {
+  const r = await db.execute(sql`SELECT lower(name) AS n FROM "cat".directory_orgs`);
+  return new Set((r as unknown as { rows: { n: string }[] }).rows.map((x) => x.n));
+}
+
+/** The checks a reviewer would otherwise do by eye. "block" and "warn" both need an explicit approve-anyway tick. */
+function checksFor(s: Sub, known: Set<string>): Check[] {
+  const out: Check[] = [];
+  const site = cleanWebsite(s.website);
+  if (!s.website) out.push({ level: "warn", label: "No website given" });
+  else if (!site) out.push({ level: "block", label: "Website is not a valid address", detail: String(s.website).slice(0, 80) });
+  else if (site !== (s.website ?? "").trim() && site !== (s.website ?? "").trim() + "/") out.push({ level: "warn", label: "Website was tidied", detail: `${s.website} → ${site}` });
+  else out.push({ level: "ok", label: "Website looks valid" });
+
+  const places = (Array.isArray(s.locations) ? s.locations : []).filter((l) => l && (l.state || l.district || l.block));
+  const hasLegacy = !!(s.state || s.district);
+  if (!places.length && !hasLegacy) out.push({ level: "block", label: "No place given", detail: "It would not appear on the map or in any state filter." });
+  else out.push({ level: "ok", label: `${places.length || 1} place${(places.length || 1) > 1 ? "s" : ""} given` });
+
+  const odd = (s.domains ?? []).filter((d) => d.length > 40 || /\d{3,}/.test(d) || /[,;()]/.test(d));
+  if (odd.length) out.push({ level: "block", label: "Domains field holds text that is not a domain", detail: odd.map((d) => d.slice(0, 60)).join(" | ") });
+  else if ((s.domains ?? []).some((d) => !isLibraryDomain(d))) out.push({ level: "warn", label: "Custom domain names to review" });
+  else if (!(s.domains ?? []).length) out.push({ level: "warn", label: "No domains of work chosen" });
+  else out.push({ level: "ok", label: "Domains are from the standard list" });
+
+  if (s.contact_email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(s.contact_email)) out.push({ level: "warn", label: "Contact email looks wrong", detail: s.contact_email });
+  if (!s.target_org_id && s.name && known.has(s.name.trim().toLowerCase())) out.push({ level: "block", label: "An organisation with this name already exists", detail: "Reject as a duplicate, or approve anyway if it is a different body." });
+  return out;
+}
+
+const REASONS = ["Duplicate", "Test entry", "Not an agroecology organisation", "Missing or wrong details: asked to resubmit", "Other"];
+const mono = "font-mono text-[11px] uppercase tracking-[0.12em] text-muted";
+const dot = { ok: "bg-teal", warn: "bg-amber-deep", block: "bg-red-alert" } as const;
+
+export default async function SubmissionsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ id?: string; ok?: string; error?: string; tab?: string }>;
+}) {
+  const sp = await searchParams;
+  const tab = sp.tab === "done" ? "done" : "pending";
+  const rows = (await db.execute(
+    tab === "done"
+      ? sql`SELECT * FROM "cat".org_submissions WHERE status <> 'pending' ORDER BY created_at DESC LIMIT 40`
+      : sql`SELECT * FROM "cat".org_submissions WHERE status = 'pending' ORDER BY created_at ASC`
+  )) as unknown as { rows: Sub[] };
+  const subs = rows.rows;
+  const known = await knownOrgNames();
+  const sel = subs.find((x) => x.id === sp.id) ?? subs[0];
+  const counts = (await db.execute(sql`SELECT status, count(*)::int n FROM "cat".org_submissions GROUP BY status`)) as unknown as { rows: { status: string; n: number }[] };
+  const byStatus = Object.fromEntries(counts.rows.map((x) => [x.status, x.n]));
+  const days = (d: string) => Math.floor((Date.now() - new Date(d).getTime()) / 86400000);
 
   return (
-    <div className="space-y-6 max-w-[900px]">
-      <header>
-        <span className="mono-label">Review queue</span>
-        <h1 className="font-serif text-[36px] sm:text-[44px] font-normal tracking-[-0.02em] text-ink mt-2">
-          Organisation submissions
-        </h1>
-        <p className="font-serif italic text-[16px] text-ink-soft mt-2 max-w-[64ch] font-light">
-          New organisations and edit suggestions from the public Organisations Atlas. Approving
-          publishes straight into the live directory.
-        </p>
-        <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-muted mt-3">
-          {subs.length} pending · {byStatus.approved ?? 0} approved · {byStatus.rejected ?? 0} rejected
-        </p>
+    <div className="space-y-5">
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <span className="mono-label">Review queue</span>
+          <h1 className="font-serif text-[34px] sm:text-[40px] font-normal tracking-[-0.02em] text-ink mt-1">Organisation submissions</h1>
+        </div>
+        <nav className="flex gap-2 text-[13px]">
+          <Link href="/admin/submissions" className={`px-3 py-1.5 rounded-full border ${tab === "pending" ? "bg-deep-teal text-paper border-deep-teal" : "border-line text-ink-soft"}`}>Waiting ({byStatus.pending ?? 0})</Link>
+          <Link href="/admin/submissions?tab=done" className={`px-3 py-1.5 rounded-full border ${tab === "done" ? "bg-deep-teal text-paper border-deep-teal" : "border-line text-ink-soft"}`}>Decided ({(byStatus.approved ?? 0) + (byStatus.rejected ?? 0)})</Link>
+        </nav>
       </header>
+
+      {sp.ok === "approved" && <div className="rounded-card border border-teal/30 bg-teal/10 text-deep-teal px-4 py-3 text-[13.5px]">Approved and published to the directory.</div>}
+      {sp.error === "confirm" && <div className="rounded-card border border-red-alert/30 bg-red-alert/10 text-red-alert px-4 py-3 text-[13.5px]">This one has open problems. Tick “I have checked these, approve anyway” first.</div>}
 
       {subs.length === 0 ? (
         <div className="rounded-card border border-line bg-cream p-8 text-center">
-          <p className="font-serif italic text-[17px] text-ink-soft">Nothing waiting for review.</p>
-          <p className="text-[13px] text-muted mt-1">
-            Submissions from the Organisations Atlas “Add or update an organisation” form land here.
-          </p>
+          <p className="font-serif italic text-[17px] text-ink-soft">{tab === "pending" ? "Nothing waiting for review." : "Nothing decided yet."}</p>
         </div>
       ) : (
-        <ul className="space-y-4 list-none p-0 m-0">
-          {subs.map((s) => (
-            <li key={s.id} className="rounded-card border border-line bg-paper p-5">
-              <div className="flex items-start justify-between gap-4">
-                <div className="min-w-0">
-                  <span className="font-mono text-[11px] uppercase tracking-[0.14em] px-2 py-0.5 rounded-full bg-amber/25 text-deep-teal">
-                    {s.target_org_id ? "Edit suggestion" : "New organisation"}
-                  </span>
-                  <h2 className="font-serif text-[20px] text-ink mt-2">{s.name || "(no name)"}</h2>
-                  <div className="text-[13px] text-ink-soft mt-1">
-                    {[s.org_type, s.district, s.state].filter(Boolean).join(" · ") || "—"}
-                  </div>
-                </div>
-                <div className="flex gap-2 shrink-0">
-                  <form action={approve}>
-                    <input type="hidden" name="id" value={s.id} />
-                    <button className="px-3.5 py-2 rounded-card bg-deep-teal text-paper font-mono text-[11px] uppercase tracking-[0.12em] hover:bg-teal transition-colors">
-                      Approve
-                    </button>
-                  </form>
-                  <form action={reject}>
-                    <input type="hidden" name="id" value={s.id} />
-                    <button className="px-3.5 py-2 rounded-card border border-line text-muted font-mono text-[11px] uppercase tracking-[0.12em] hover:text-red-alert hover:border-red-alert transition-colors">
-                      Reject
-                    </button>
-                  </form>
-                </div>
-              </div>
+        <div className="grid grid-cols-1 lg:grid-cols-[340px_1fr] gap-5 items-start">
+          <ul className="list-none p-0 m-0 rounded-card border border-line divide-y divide-line overflow-hidden bg-paper">
+            {subs.map((s) => {
+              const cs = checksFor(s, known);
+              const worst = cs.some((c) => c.level === "block") ? "block" : cs.some((c) => c.level === "warn") ? "warn" : "ok";
+              const age = days(s.created_at);
+              return (
+                <li key={s.id}>
+                  <Link href={`/admin/submissions?${tab === "done" ? "tab=done&" : ""}id=${s.id}`} className={`block px-4 py-3 hover:bg-cream ${sel?.id === s.id ? "bg-cream" : ""}`}>
+                    <div className="flex items-center gap-2">
+                      <span className={`w-2 h-2 rounded-full shrink-0 ${dot[worst]}`} />
+                      <span className="text-[14px] text-ink truncate">{s.name || "(no name)"}</span>
+                      {tab === "done" && <span className="ml-auto text-[11px] text-muted">{s.status}</span>}
+                    </div>
+                    <div className="text-[12px] text-muted mt-0.5 pl-4 truncate">
+                      {s.target_org_id ? "Edit" : "New"} · {[s.district, s.state].filter(Boolean).join(", ") || "no place"}
+                      {tab === "pending" && age >= 7 ? <span className="text-amber-deep"> · waiting {age} days</span> : tab === "pending" ? ` · ${age}d` : ""}
+                    </div>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
 
-              <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1.5 mt-4 text-[13px]">
-                {cleanWebsite(s.website) && (
-                  <div className="sm:col-span-2">
-                    <dt className="font-mono text-[11px] uppercase tracking-[0.12em] text-muted">Website that will be published</dt>
-                    <dd className="mt-1 text-ink break-all">{cleanWebsite(s.website)}</dd>
-                  </div>
-                )}
-                {Array.isArray(s.locations) && s.locations.length > 0 && (
-                  <div className="sm:col-span-2">
-                    <dt className="font-mono text-[11px] uppercase tracking-[0.12em] text-muted">Places ({s.locations.length})</dt>
-                    <dd className="mt-1 text-ink">
-                      {s.locations.map((l) => [l.block, l.district, l.state].filter(Boolean).join(", ")).join(" · ")}
-                    </dd>
-                  </div>
-                )}
-                {s.domains && s.domains.length > 0 && (
-                  <div className="sm:col-span-2">
-                    <dt className="font-mono text-[11px] uppercase tracking-[0.12em] text-muted">Domains</dt>
-                    <dd className="mt-1 flex flex-wrap gap-1.5">
-                      {s.domains.map((d) => {
-                        const custom = !isLibraryDomain(d);
-                        return (
-                          <span
-                            key={d}
-                            className={`inline-flex items-center gap-1.5 text-[12px] px-2 py-0.5 rounded-full border ${
-                              custom
-                                ? "border-amber-deep/40 bg-amber-deep/10 text-amber-deep"
-                                : "border-line bg-black/[0.03] text-ink"
-                            }`}
-                          >
-                            {d}
-                            {custom && (
-                              <span className="font-mono text-[11px] uppercase tracking-[0.08em]">review</span>
-                            )}
-                          </span>
-                        );
-                      })}
-                    </dd>
-                  </div>
-                )}
-                {s.contact_person && <Field label="Contact" value={s.contact_person} />}
-                {s.contact_email && <Field label="Email" value={s.contact_email} />}
-                {(s.block || s.subdistrict) && (
-                  <Field label="Locality" value={[s.subdistrict, s.block].filter(Boolean).join(", ")} />
-                )}
-                {s.latitude != null && (
-                  <Field label="Coordinates" value={`${s.latitude}, ${s.longitude}`} />
-                )}
-                {s.comments && <Field label="Notes" value={s.comments} wide />}
-                {s.submitter_note && <Field label="Submitter note" value={s.submitter_note} wide />}
-              </dl>
+          {sel && <Detail s={sel} checks={checksFor(sel, known)} pending={tab === "pending"} />}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Detail({ s, checks, pending }: { s: Sub; checks: Check[]; pending: boolean }) {
+  const issues = checks.filter((c) => c.level !== "ok");
+  return (
+    <section className="rounded-card border border-line bg-paper p-6 space-y-5 lg:sticky lg:top-20">
+      <div>
+        <span className="font-mono text-[11px] uppercase tracking-[0.14em] px-2 py-0.5 rounded-full bg-amber/25 text-deep-teal">
+          {s.target_org_id ? "Edit suggestion" : "New organisation"}
+        </span>
+        <h2 className="font-serif text-[26px] text-ink mt-2">{s.name || "(no name)"}</h2>
+        <p className="text-[13px] text-ink-soft">{[s.org_type, s.contact_person].filter(Boolean).join(" · ")} · submitted {new Date(s.created_at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</p>
+      </div>
+
+      <div>
+        <h3 className={mono}>Checks</h3>
+        <ul className="list-none p-0 mt-2 space-y-1.5">
+          {checks.map((c, i) => (
+            <li key={i} className="flex gap-2.5 text-[13.5px]">
+              <span className={`mt-1.5 w-2 h-2 rounded-full shrink-0 ${dot[c.level]}`} />
+              <span><span className="text-ink">{c.label}</span>{c.detail && <span className="text-muted"> — {c.detail}</span>}</span>
             </li>
           ))}
         </ul>
+      </div>
+
+      <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3 text-[13.5px]">
+        {cleanWebsite(s.website) && <Field label="Website that will be published" value={cleanWebsite(s.website)!} wide />}
+        {Array.isArray(s.locations) && s.locations.length > 0 && (
+          <Field label={`Places (${s.locations.length})`} value={s.locations.map((l) => [l.block, l.district, l.state].filter(Boolean).join(", ")).join(" · ")} wide />
+        )}
+        {s.domains && s.domains.length > 0 && <Field label="Domains" value={s.domains.join(" · ")} wide />}
+        {s.contact_email && <Field label="Contact email" value={s.contact_email} />}
+        {s.comments && <Field label="Notes" value={s.comments} wide />}
+        {s.submitter_note && <Field label="Submitter note" value={s.submitter_note} wide />}
+      </dl>
+
+      {pending ? (
+        <div className="border-t border-line pt-4 space-y-4">
+          <form action={approve} className="space-y-3">
+            <input type="hidden" name="id" value={s.id} />
+            {issues.length > 0 && (
+              <label className="flex items-start gap-2 text-[13px] text-ink-soft">
+                <input type="checkbox" name="anyway" className="mt-1" />
+                I have checked these {issues.length} point{issues.length > 1 ? "s" : ""}, approve anyway
+              </label>
+            )}
+            <button className="px-5 py-2.5 rounded-card bg-deep-teal text-paper font-mono text-[11px] uppercase tracking-[0.12em] hover:bg-[#17423f] transition-colors">
+              Approve and publish
+            </button>
+          </form>
+          <form action={reject} className="flex flex-wrap items-center gap-2">
+            <input type="hidden" name="id" value={s.id} />
+            <select name="reason" className="px-3 py-2 rounded-card bg-paper border border-line text-[13px]">
+              {REASONS.map((x) => <option key={x}>{x}</option>)}
+            </select>
+            <button className="px-4 py-2 rounded-card border border-line text-muted font-mono text-[11px] uppercase tracking-[0.12em] hover:text-red-alert hover:border-red-alert transition-colors">
+              Reject
+            </button>
+          </form>
+        </div>
+      ) : (
+        <p className="text-[13px] text-muted border-t border-line pt-4">Status: {s.status}</p>
       )}
-    </div>
+    </section>
   );
 }
 
 function Field({ label, value, wide }: { label: string; value: string; wide?: boolean }) {
   return (
     <div className={wide ? "sm:col-span-2" : ""}>
-      <dt className="font-mono text-[11px] uppercase tracking-[0.12em] text-muted">{label}</dt>
-      <dd className="text-ink mt-0.5">{value}</dd>
+      <dt className={mono}>{label}</dt>
+      <dd className="text-ink mt-0.5 break-words">{value}</dd>
     </div>
   );
 }
