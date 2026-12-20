@@ -2,6 +2,7 @@ import Link from "next/link";
 import { requireAdmin } from "@/lib/auth/guard";
 import { signOut } from "@/auth";
 import { AdminNav } from "@/components/admin/AdminNav";
+import { QuickJump } from "@/components/admin/QuickJump";
 
 /**
  * Admin desk shell. Access is gated by Auth.js: requireAdmin() redirects
@@ -26,6 +27,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           </Link>
           <AdminNav isAdmin={role === "admin"} />
           <div className="order-2 md:order-3 ml-auto flex items-center gap-4">
+            <QuickJump isAdmin={role === "admin"} />
             <span className="hidden md:inline font-mono text-[11px] uppercase tracking-[0.12em] text-muted">
               {email} · {role}
             </span>

@@ -283,6 +283,17 @@ function Detail({ s, checks, pending }: { s: Sub; checks: Check[]; pending: bool
         <p className="text-[13px] text-ink-soft">{[s.org_type, s.contact_person].filter(Boolean).join(" · ")} · submitted {new Date(s.created_at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</p>
       </div>
 
+      {pending && (
+        <div className={`rounded-card px-4 py-3 text-[13.5px] border ${
+          checks.some((c) => c.level === "block") ? "border-red-alert/30 bg-red-alert/10 text-red-alert"
+          : issues.length ? "border-amber-deep/30 bg-amber-deep/10 text-amber-deep" : "border-teal/30 bg-teal/10 text-deep-teal"}`}>
+          {checks.some((c) => c.level === "block")
+            ? "Suggested: fix or reject. It has a problem that would publish wrong or incomplete information."
+            : issues.length ? "Suggested: look at the amber points, then approve." : "Suggested: approve. All checks passed."}
+          <span className="opacity-70"> The decision is yours.</span>
+        </div>
+      )}
+
       <div>
         <h3 className={mono}>Checks</h3>
         <ul className="list-none p-0 mt-2 space-y-1.5">

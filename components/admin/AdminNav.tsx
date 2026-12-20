@@ -16,9 +16,9 @@ import { ChevronDown, Menu, X } from "lucide-react";
 type Item = { href: string; label: string; adminOnly?: boolean };
 type Group = { label: string; items: Item[] };
 
-const INBOX: Item = { href: "/admin/inbox", label: "Inbox" };
+export const INBOX: Item = { href: "/admin/inbox", label: "Inbox" };
 
-const GROUPS: Group[] = [
+export const GROUPS: Group[] = [
   {
     label: "Content",
     items: [
