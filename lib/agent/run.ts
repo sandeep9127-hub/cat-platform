@@ -2,7 +2,7 @@ import { sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { writeAudit } from "@/lib/audit";
 import { getAgentConfig, type AgentConfig } from "@/lib/agent/config";
-import { checksFor, knownOrgNames, publishSubmission, type Sub } from "@/lib/admin/submissions";
+import { checksFor, cleanWebsite, knownOrgNames, publishSubmission, type Sub } from "@/lib/admin/submissions";
 import { getFactSheet, generateFactSheet } from "@/lib/factsheet/generate";
 import { rowToFactSheet } from "@/lib/factsheet/row";
 
@@ -20,6 +20,20 @@ export type AgentRun = { config: AgentConfig; dryRun: boolean; usedToday: number
 
 type Rows<T> = { rows: T[] };
 
+/** 0 if any automatic check fails; otherwise 75% plus credit for a website, a contact email and standard-list domains, so 90% needs real contact details. */
+export function submissionConfidence(s: Sub, known: Set<string>): number {
+  if (s.target_org_id) return 0; // edits to existing organisations always go to a person
+  if (!checksFor(s, known).every((c) => c.level === "ok")) return 0;
+  let c = 0.75;
+  if (cleanWebsite(s.website)) c += 0.1;
+  if (s.contact_email && /^\S+@\S+\.\S+$/.test(s.contact_email)) c += 0.1;
+  if (Array.isArray(s.domains) && s.domains.length > 0) c += 0.05;
+  return Math.round(c * 100) / 100;
+}
+
+/** Keep candidate-derived text short and plain before it reaches the model. */
+const cleanQuery = (v: string) => v.replace(/[^\p{L}\p{N}\s.,&'()/-]/gu, " ").replace(/\s+/g, " ").trim().slice(0, 200);
+
 export async function usedInLast24h(): Promise<number> {
   const r = (await db.execute(sql`
     SELECT count(*)::int n FROM "cat".audit_log
@@ -34,8 +48,8 @@ export async function findQualifying(cfg: AgentConfig): Promise<AgentItem[]> {
     const subs = ((await db.execute(sql`SELECT * FROM "cat".org_submissions WHERE status = 'pending' AND target_org_id IS NULL ORDER BY created_at ASC`)) as unknown as Rows<Sub>).rows;
     const known = await knownOrgNames();
     for (const s of subs) {
-      // Confidence for a submission: 100% only when every automatic check passes. Edits to existing orgs always go to a person.
-      if (checksFor(s, known).every((c) => c.level === "ok") && 1 >= cfg.threshold) out.push({ kind: "submission", id: s.id, title: s.name, confidence: 1 });
+      const conf = submissionConfidence(s, known);
+      if (conf >= cfg.threshold) out.push({ kind: "submission", id: s.id, title: s.name, confidence: conf });
     }
   }
   if (cfg.scopes.factsheets) {
@@ -76,7 +90,7 @@ export async function runAgent(opts: { dryRun?: boolean; force?: boolean; budget
       if (it.kind === "submission") {
         const s = ((await db.execute(sql`SELECT * FROM "cat".org_submissions WHERE id = ${it.id} AND status = 'pending'`)) as unknown as Rows<Sub>).rows[0];
         // Re-check at the moment of approval, not just when it was listed.
-        if (!s || s.target_org_id || !checksFor(s, known).every((c) => c.level === "ok")) { it.result = "skipped: no longer qualifies"; done.push(it); continue; }
+        if (!s || submissionConfidence(s, known) < config.threshold) { it.result = "skipped: no longer qualifies"; done.push(it); continue; }
         const orgId = await publishSubmission(s, WHO, { agent: true, confidence: it.confidence });
         await writeAudit({ actorEmail: WHO.email, action: "agent.submission.approved", entityType: "org_submission", entityId: it.id, meta: { name: it.title, orgId, confidence: it.confidence } });
         known.add(s.name.toLowerCase());
@@ -97,7 +111,7 @@ export async function runAgent(opts: { dryRun?: boolean; force?: boolean; budget
         const c = ((await db.execute(sql`SELECT * FROM "cat".discovery_candidates WHERE id = ${it.id} AND status = 'pending_triage'`)) as unknown as Rows<Record<string, string | null>>).rows[0];
         if (!c) { it.result = "skipped: no longer qualifies"; done.push(it); continue; }
         const query = [c.proposed_title, c.proposed_lead_organisation_name, c.proposed_geography_name].filter(Boolean).join(" ").trim();
-        const res = await generateFactSheet(query);
+        const res = await generateFactSheet(cleanQuery(query));
         if (!res.ok) { it.result = `failed: ${res.reason}`.slice(0, 120); done.push(it); continue; }
         await db.execute(sql`UPDATE "cat".discovery_candidates SET status = 'promoted_to_draft', triaged_at = now() WHERE id = ${it.id}`);
         await writeAudit({ actorEmail: WHO.email, action: "agent.candidate.promoted", entityType: "discovery_candidate", entityId: it.id,
@@ -123,8 +137,15 @@ export async function undoAgentAction(auditId: string, who: { id: string | null;
   if (row.action === "agent.submission.approved") {
     const orgId = String(m.orgId ?? "");
     if (!orgId) return "Cannot undo: no organisation id recorded";
-    await db.execute(sql`DELETE FROM "cat".directory_locations WHERE org_id = ${orgId}::uuid`);
-    await db.execute(sql`DELETE FROM "cat".directory_orgs WHERE id = ${orgId}::uuid AND provenance = 'self_submitted'`);
+    // Only remove an organisation this agent created and that is still untouched by a person; all or nothing.
+    const gone = await db.transaction(async (tx) => {
+      const o = ((await tx.execute(sql`SELECT id FROM "cat".directory_orgs WHERE id = ${orgId}::uuid AND provenance = 'self_submitted'`)) as unknown as Rows<{ id: string }>).rows;
+      if (!o.length) return false;
+      await tx.execute(sql`DELETE FROM "cat".directory_locations WHERE org_id = ${orgId}::uuid`);
+      await tx.execute(sql`DELETE FROM "cat".directory_orgs WHERE id = ${orgId}::uuid AND provenance = 'self_submitted'`);
+      return true;
+    });
+    if (!gone) return "Cannot undo: that organisation is no longer there or is not a self-submitted one";
     await db.execute(sql`UPDATE "cat".org_submissions SET status = 'pending' WHERE id = ${row.entity_id}::uuid`);
   } else {
     const slug = row.action === "agent.factsheet.published" ? row.entity_id : String(m.slug ?? "");
