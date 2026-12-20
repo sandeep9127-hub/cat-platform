@@ -4,6 +4,7 @@ import { auth } from "@/auth";
 import { db, schema } from "@/lib/db";
 import { hashPassword, passwordProblem } from "@/lib/auth/password";
 import { writeAudit } from "@/lib/audit";
+import { isPrimaryAdmin } from "@/lib/auth/primary";
 
 export const dynamic = "force-dynamic";
 
@@ -35,6 +36,7 @@ async function addMember(formData: FormData) {
 
   const hash = hashPassword(password);
   const [existing] = await db.select().from(schema.users).where(eq(schema.users.email, email)).limit(1);
+  if (isPrimaryAdmin(email)) redirect("/admin/team?error=primary"); // a primary admin is never changed from here
   if (existing) {
     await db.update(schema.users)
       .set({ role: role as "editor" | "admin", passwordHash: hash })
@@ -54,6 +56,8 @@ async function resetMemberPassword(formData: FormData) {
   if (!id) redirect("/admin/team");
   const weak = passwordProblem(password);
   if (weak) redirect("/admin/team?error=weak");
+  const [target] = await db.select({ email: schema.users.email }).from(schema.users).where(eq(schema.users.id, id)).limit(1);
+  if (isPrimaryAdmin(target?.email)) redirect("/admin/team?error=primary");
   await db.update(schema.users).set({ passwordHash: hashPassword(password) }).where(eq(schema.users.id, id));
   await writeAudit({ ...(await actor(session)), action: "team.password_reset", entityType: "user", entityId: id });
   redirect("/admin/team?ok=reset");
@@ -65,6 +69,8 @@ async function removeMember(formData: FormData) {
   const id = String(formData.get("id") || "");
   const selfId = (session?.user as { id?: string } | undefined)?.id;
   if (!id || id === selfId) redirect("/admin/team?error=self"); // never lock yourself out
+  const [target] = await db.select({ email: schema.users.email }).from(schema.users).where(eq(schema.users.id, id)).limit(1);
+  if (isPrimaryAdmin(target?.email)) redirect("/admin/team?error=primary");
   await db.update(schema.users).set({ role: "reader", passwordHash: null }).where(eq(schema.users.id, id));
   await writeAudit({ ...(await actor(session)), action: "team.member_removed", entityType: "user", entityId: id });
   redirect("/admin/team?ok=removed");
@@ -108,7 +114,8 @@ export default async function TeamPage({
         <div className="rounded-card border border-red-alert/30 bg-red-alert/10 text-red-alert px-4 py-3 text-[13.5px]">
           {sp.error === "weak" ? "Password must be at least 8 characters." :
            sp.error === "email" ? "Enter a valid email." :
-           sp.error === "self" ? "You can't remove your own access." : "Invalid role."}
+           sp.error === "self" ? "You can't remove your own access." :
+           sp.error === "primary" ? "That is a primary admin. Only they can change their own account." : "Invalid role."}
         </div>
       ) : null}
 
@@ -149,18 +156,20 @@ export default async function TeamPage({
           <tbody>
             {members.map((m) => (
               <tr key={m.id} className="border-t border-line align-middle">
-                <td className="px-4 py-3 text-ink">{m.email}{m.id === selfId ? <span className="text-muted"> (you)</span> : null}</td>
+                <td className="px-4 py-3 text-ink">{m.email}{m.id === selfId ? <span className="text-muted"> (you)</span> : null}{isPrimaryAdmin(m.email) ? <span className="ml-2 font-mono text-[10px] uppercase tracking-[0.1em] px-1.5 py-0.5 rounded-full bg-amber/25 text-deep-teal">primary</span> : null}</td>
                 <td className="px-4 py-3 font-mono text-[11px] uppercase tracking-[0.1em] text-teal">{m.role}</td>
                 <td className="px-4 py-3 text-muted">{m.passwordHash ? "set" : "not set"}</td>
                 <td className="px-4 py-3">
+                  {isPrimaryAdmin(m.email) ? <span className="text-muted text-[12.5px]">Own Account page only</span> : (
                   <form action={resetMemberPassword} className="flex items-center gap-2">
                     <input type="hidden" name="id" value={m.id} />
                     <input type="text" name="password" required minLength={8} placeholder="new password" className="px-2.5 py-1.5 rounded-card bg-paper border border-line text-[13px] w-[150px] focus:outline-none focus:border-teal" />
                     <button className="font-mono text-[11px] uppercase tracking-[0.12em] text-deep-teal hover:text-teal">Set</button>
                   </form>
+                  )}
                 </td>
                 <td className="px-4 py-3 text-right">
-                  {m.id === selfId ? null : (
+                  {m.id === selfId || isPrimaryAdmin(m.email) ? null : (
                     <form action={removeMember}>
                       <input type="hidden" name="id" value={m.id} />
                       <button className="font-mono text-[11px] uppercase tracking-[0.12em] text-muted hover:text-red-alert">Remove</button>
