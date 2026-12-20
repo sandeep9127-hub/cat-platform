@@ -19,7 +19,8 @@ async function queueCounts(): Promise<Record<string, number>> {
     const r = (await db.execute(sql`
       SELECT
         (SELECT count(*)::int FROM "cat".org_submissions WHERE status = 'pending') AS subs`)) as unknown as { rows: { subs: number }[] };
-    return { "/admin/submissions": r.rows[0]?.subs ?? 0 };
+    const { countPendingSolutions } = await import("@/lib/solutions/submissions");
+    return { "/admin/submissions": r.rows[0]?.subs ?? 0, "/admin/solutions": await countPendingSolutions().catch(() => 0) };
   } catch {
     return {};
   }

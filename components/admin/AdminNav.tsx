@@ -24,6 +24,7 @@ export const GROUPS: Group[] = [
     label: "Review",
     items: [
       { href: "/admin/submissions", label: "Submissions" },
+      { href: "/admin/solutions", label: "Solutions" },
       { href: "/admin/access-requests", label: "Access requests" },
       { href: "/admin/candidates", label: "Discovery" },
       { href: "/admin/budget-changes", label: "Budget changes" },

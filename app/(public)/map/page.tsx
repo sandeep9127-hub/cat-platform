@@ -221,6 +221,10 @@ export default async function MapPage({
             growing over time. Each programme is drawn from public references; we&apos;d gently
             suggest reconfirming details against the original source before relying on them.
           </p>
+          <p className="text-[14px] text-ink-soft mt-3 leading-snug">
+            Know a solution that belongs here?{" "}
+            <a href="/solutions/add" className="text-teal underline underline-offset-4">Add it with your sources and photos</a>.
+          </p>
         </aside>
       </section>
 

@@ -17,7 +17,7 @@ import { BudgetExceededError, claudeEnabled, claudeMessage } from "@/lib/ai/clau
 // trust coming from the grounding guarantees (cite-or-omit + confidence gate +
 // refuse-if-unverifiable) rather than a narrow allow-list. We only BLOCK sites
 // that reject Anthropic's crawler (they 400 the tool) or are low-signal.
-const BLOCKED_DOMAINS = [
+export const BLOCKED_DOMAINS = [
   "thehindu.com", "indianexpress.com", "facebook.com", "twitter.com",
   "x.com", "instagram.com", "linkedin.com", "youtube.com", "pinterest.com",
 ];
@@ -46,7 +46,7 @@ const STATE_ALIASES: Record<string, string> = {
 // they'd be counted in the category tiles but invisible on the map).
 const INDIA_CENTROID: [number, number] = [22.6, 79.2];
 
-function geocodeState(
+export function geocodeState(
   stateCode: string | null,
   slug: string,
 ): { lat: number; lon: number } {
@@ -129,7 +129,7 @@ JSON keys:
   source_name, source_url (the single best canonical source),
   confidence (0-1: how well sources support the sheet).`;
 
-function slugify(s: string): string {
+export function slugify(s: string): string {
   return s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 80);
 }
 
@@ -166,7 +166,7 @@ function extractSheetJson(text: string): Record<string, unknown> | null {
 }
 
 /** A model-supplied link, accepted only as an absolute http(s) URL with a real host. */
-function safeHttpUrl(value: unknown): string | null {
+export function safeHttpUrl(value: unknown): string | null {
   if (typeof value !== "string" || value.length > 2000) return null;
   try {
     const u = new URL(value.trim());
@@ -354,6 +354,8 @@ export type FactSheetRow = FactSheet & {
   edited_by_human?: boolean;
   last_edited_at?: string | null;
   last_edited_by?: string | null;
+  /** Contributed photos (key is a storage key under solutions/uploads/). Absent on older rows. */
+  images?: { key: string; caption: string; credit: string; alt: string }[];
 };
 
 export async function listFactSheets(): Promise<FactSheetRow[]> {

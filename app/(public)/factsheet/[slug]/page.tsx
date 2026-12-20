@@ -56,6 +56,8 @@ export default async function FactSheetPage({ params }: { params: Promise<{ slug
     if (target) redirect(`/factsheet/${encodeURIComponent(target)}`);
     notFound();
   }
+  const photos = Array.isArray(s.images) ? s.images : [];
+  const photoSrc = (key: string) => `/api/solutions/image/${key.split("/").pop()!.replace(".webp", "")}`;
 
   const stateName = s.state_code ? STATE_NAMES[s.state_code] ?? s.state_code : null;
   const primaryTheme = s.themes[0] ? category(s.themes[0])?.name ?? s.themes[0].replace(/-/g, " ") : null;
@@ -121,15 +123,26 @@ export default async function FactSheetPage({ params }: { params: Promise<{ slug
             )}
           </div>
           <div className="relative w-full aspect-[16/8] lg:aspect-[16/9]">
-            <Image
-              src={solutionHeroWeb(s.themes)}
-              alt=""
-              aria-hidden
-              fill
-              priority
-              sizes="(min-width: 1024px) 520px, 100vw"
-              className="object-contain object-bottom"
-            />
+            {photos[0] ? (
+              // A real photo leads when there is one; the field drawing is the fallback.
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={photoSrc(photos[0].key)}
+                alt={photos[0].alt || photos[0].caption || s.title}
+                className="absolute inset-0 h-full w-full rounded-card object-cover"
+                fetchPriority="high"
+              />
+            ) : (
+              <Image
+                src={solutionHeroWeb(s.themes)}
+                alt=""
+                aria-hidden
+                fill
+                priority
+                sizes="(min-width: 1024px) 520px, 100vw"
+                className="object-contain object-bottom"
+              />
+            )}
           </div>
         </header>
 
@@ -171,6 +184,22 @@ export default async function FactSheetPage({ params }: { params: Promise<{ slug
             {s.summary && (
               <Section title="What it is">
                 <p className="text-[16.5px] leading-[1.7] text-ink max-w-[64ch]">{s.summary}</p>
+              </Section>
+            )}
+
+            {photos.length > 0 && (
+              <Section title="Photos">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {photos.map((im) => (
+                    <figure key={im.key} className="m-0">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={photoSrc(im.key)} alt={im.alt || im.caption || s.title} loading="lazy" className="w-full aspect-[4/3] object-cover rounded-card border border-line" />
+                      <figcaption className="text-[13px] text-muted mt-2 leading-snug">
+                        {im.caption}{im.caption && im.credit ? " · " : ""}{im.credit && <>Photo: {im.credit}</>}
+                      </figcaption>
+                    </figure>
+                  ))}
+                </div>
               </Section>
             )}
 

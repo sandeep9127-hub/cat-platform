@@ -5,12 +5,11 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
   Inbox, FileText, Users, KeyRound, Compass, Wallet, FileBarChart, BookOpen, Map, Files, ScrollText, Link2,
-  Building2, LineChart, BarChart3, Bot, ShieldCheck, UserCog, History, UserCircle, Menu, X, Search,
-} from "lucide-react";
+  Building2, LineChart, BarChart3, Bot, ShieldCheck, UserCog, History, UserCircle, Menu, X, Search, Lightbulb } from "lucide-react";
 import { GROUPS, INBOX, type Item } from "./AdminNav";
 
 const ICON: Record<string, React.ComponentType<{ size?: number; strokeWidth?: number; className?: string }>> = {
-  "/admin/inbox": Inbox, "/admin/submissions": FileText, "/admin/access-requests": KeyRound, "/admin/candidates": Compass,
+  "/admin/inbox": Inbox, "/admin/submissions": FileText, "/admin/solutions": Lightbulb, "/admin/access-requests": KeyRound, "/admin/candidates": Compass,
   "/admin/budget-changes": Wallet, "/admin/report-changes": FileBarChart, "/admin/factsheets": BookOpen, "/admin/landscapes": Map,
   "/admin/documents": Files, "/admin/briefs": ScrollText, "/admin/sources": Link2, "/admin/organizations": Building2,
   "/admin/budget-tables": LineChart, "/admin/quality": ShieldCheck, "/admin/team": UserCog, "/admin/audit": History, "/admin/account": UserCircle, "/admin/analytics": BarChart3, "/admin/agent": Bot,
