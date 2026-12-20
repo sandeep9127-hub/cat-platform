@@ -53,7 +53,6 @@ export function renderFactsheet(r: Row): { context: string; text: string } {
     outcomes.length ? `Reported outcomes: ${outcomes.join("; ")}.` : "",
     metrics.length ? `Metrics: ${metrics.join("; ")}.` : "",
     ins.whats_working ? `What's working: ${ins.whats_working}` : "",
-    ins.whats_hard ? `What's hard: ${ins.whats_hard}` : "",
     ins.whats_next ? `What's next: ${ins.whats_next}` : "",
     ins.why_it_matters ? `Why it matters: ${ins.why_it_matters}` : "",
   ]

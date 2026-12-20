@@ -146,7 +146,6 @@ export async function buildFactSheetPdf(s: FactSheetRow, art: FactSheetArt = {})
   const insight = s.insight || {};
   const cards: [string, string | null | undefined][] = [
     ["What's working", insight.whats_working],
-    ["What's hard", insight.whats_hard],
     ["Why it matters", insight.why_it_matters],
     ["What's next", insight.whats_next],
   ];

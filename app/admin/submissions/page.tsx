@@ -214,7 +214,8 @@ export default async function SubmissionsPage({
   )) as unknown as { rows: Sub[] };
   const subs = rows.rows;
   const known = await knownOrgNames();
-  const sel = subs.find((x) => x.id === sp.id) ?? subs[0];
+  const sel = sp.id ? subs.find((x) => x.id === sp.id) : subs[0];
+  const missing = !!sp.id && !sel;
   const counts = (await db.execute(sql`SELECT status, count(*)::int n FROM "cat".org_submissions GROUP BY status`)) as unknown as { rows: { status: string; n: number }[] };
   const byStatus = Object.fromEntries(counts.rows.map((x) => [x.status, x.n]));
   const days = (d: string) => Math.floor((Date.now() - new Date(d).getTime()) / 86400000);
@@ -264,6 +265,7 @@ export default async function SubmissionsPage({
             })}
           </ul>
 
+          {missing && <div className="rounded-card border border-line bg-cream p-6 text-[14px] text-ink-soft">That submission was not found, or it has already been decided. Pick one from the list.</div>}
           {sel && <Detail s={sel} checks={checksFor(sel, known)} pending={tab === "pending"} />}
         </div>
       )}

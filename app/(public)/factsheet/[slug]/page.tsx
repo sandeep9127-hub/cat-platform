@@ -68,7 +68,6 @@ export default async function FactSheetPage({ params }: { params: Promise<{ slug
 
   const insightCards = [
     { k: "What's working", v: s.insight?.whats_working },
-    { k: "What's hard", v: s.insight?.whats_hard },
     { k: "Why it matters", v: s.insight?.why_it_matters },
     { k: "What's next", v: s.insight?.whats_next },
   ].filter((c) => c.v);
