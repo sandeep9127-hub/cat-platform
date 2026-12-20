@@ -874,7 +874,8 @@ function Styles() {
       .og-sub { font-size:15px; color:var(--ink-soft); max-width:70ch; }
       .og-add { flex:0 0 auto; font-size:13px; font-weight:500; letter-spacing:-.01em;
         padding:11px 20px; border-radius:999px; border:0; cursor:pointer; background:var(--td); color:#fff; transition:transform .15s, background .15s; }
-      .og-add:hover { background:var(--teal); opacity:.94; }
+      .og-add:hover { background:#17423f; }
+      .og-add:focus-visible { outline:2px solid var(--td); outline-offset:3px; }
       .og-add:active { transform:scale(.97); }
       .og-filters { display:flex; gap:10px; flex-wrap:wrap; align-items:center; max-width:1280px; margin:0 auto; padding:10px 24px 16px; }
       .og-input,.og-select { font-family:inherit; font-size:13.5px; padding:9px 12px; border:1px solid var(--line); border-radius: var(--radius-card); background:var(--paper); color:var(--ink); }
