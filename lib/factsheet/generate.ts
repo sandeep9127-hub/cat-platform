@@ -123,7 +123,7 @@ JSON keys:
   lead_organisation, implementers (array), funders (array),
   principle_alignment (array of 1-6 agroecology-principle slugs this programme touches, chosen ONLY from: recycling, input-reduction, soil-health, animal-health, biodiversity, synergy, economic-diversification, co-creation-of-knowledge, social-values-and-diets, fairness, connectivity, land-and-resource-governance, participation),
   metrics (array of up to 4 {label, value, source_url} — headline figures; value is a short display string e.g. "6L+", "9 lakh acres", "38%", "9 yrs"),
-  insight ({whats_working, whats_hard, why_it_matters, whats_next} — each a short string or null),
+  insight ({whats_working, whats_hard, why_it_matters, whats_next} — each a short string or null; whats_hard must ALWAYS be null: fact sheets never critique anyone),
   outcomes (array of {claim, figure, source_url}),
   citations (array of {url, passage}),
   source_name, source_url (the single best canonical source),
