@@ -100,7 +100,9 @@ async function notifyEditors(s: Submission): Promise<void> {
   const { sendEmail } = await import("@/lib/notify/email");
   const { siteUrl } = await import("@/lib/share/links");
   const EMAIL_RE = /^\S+@\S+\.\S+$/;
-  const configured = (process.env.SUBMISSION_APPROVER_EMAILS ?? "").split(",").map((e) => e.trim().toLowerCase()).filter((e) => EMAIL_RE.test(e));
+  // Default approvers are in code (the Vercel variable was not reaching the running site); the variable overrides them.
+  const DEFAULT_APPROVERS = "sandeep@agroecologyindia.org,chiranjit@agroecologyindia.org,imran@agroecologyindia.org";
+  const configured = ((process.env.SUBMISSION_APPROVER_EMAILS || DEFAULT_APPROVERS) as string).split(",").map((e) => e.trim().toLowerCase()).filter((e) => EMAIL_RE.test(e));
   const to = configured.length
     ? [...new Set(configured)]
     : ((await db.execute(sql`
@@ -117,5 +119,5 @@ async function notifyEditors(s: Submission): Promise<void> {
     text: `A ${s.submissionType === "new" ? "new organisation" : "change to an organisation"} was submitted to the Organisations map. ${pending} submission${pending === 1 ? " is" : "s are"} waiting for review.\n\nReview them at ${link}.`,
   });
   if (result !== "sent") console.error("[org-submit] approver email", result);
-  await note(result, { recipients: to.length });
+  await note(result, { recipients: to.length, fromEnv: !!process.env.SUBMISSION_APPROVER_EMAILS });
 }
