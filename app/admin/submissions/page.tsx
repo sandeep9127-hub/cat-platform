@@ -20,6 +20,8 @@ type Sub = {
   block: string | null;
   latitude: number | null;
   longitude: number | null;
+  website?: string | null;
+  locations?: SubLoc[] | null;
   comments: string | null;
   contact_person: string | null;
   contact_email: string | null;
@@ -41,14 +43,21 @@ type SubLoc = {
   latitude?: number | null; longitude?: number | null; geographyId?: string | null;
 };
 
-/** Fix a pasted "https://http//host" and bare hosts; empty stays empty. */
+/** Fix a pasted "https://http//host" and bare hosts; anything that is not a plain http(s) address under 300 characters is dropped. */
 function cleanWebsite(w: string | null | undefined): string | null {
   let v = (w ?? "").trim();
-  if (!v) return null;
+  if (!v || v.length > 300) return null;
   v = v.replace(/^https?:\/\/(https?:?\/\/)/i, "$1");
   if (!/^https?:\/\//i.test(v)) v = `https://${v}`;
-  return v;
+  try {
+    const u = new URL(v);
+    return (u.protocol === "http:" || u.protocol === "https:") && u.hostname.includes(".") ? u.toString() : null;
+  } catch {
+    return null;
+  }
 }
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Approve a submission: publish it into the live directory, then mark approved. */
 async function approve(formData: FormData) {
@@ -58,7 +67,7 @@ async function approve(formData: FormData) {
   const a = await actor();
 
   const r = await db.execute(sql`SELECT * FROM "cat".org_submissions WHERE id = ${id} AND status = 'pending'`);
-  const sub = (r as unknown as { rows: (Sub & { website: string | null; locations: SubLoc[] | null })[] }).rows[0];
+  const sub = (r as unknown as { rows: Sub[] }).rows[0];
   if (!sub) return;
 
   // Every place the submitter listed; older rows only have the single legacy columns.
@@ -69,11 +78,13 @@ async function approve(formData: FormData) {
   }
   // The picker stores a geography id but no coordinates: use the geography's own point when it has one.
   for (const l of locs) {
-    if (l.latitude == null && l.geographyId) {
-      const g = (await db.execute(sql`SELECT latitude, longitude FROM "cat".geographies WHERE id = ${l.geographyId}::uuid`)) as unknown as {
-        rows: { latitude: number | null; longitude: number | null }[];
-      };
-      if (g.rows[0]?.latitude != null) { l.latitude = g.rows[0].latitude; l.longitude = g.rows[0].longitude; }
+    if (l.latitude == null && l.geographyId && UUID.test(l.geographyId)) {
+      try {
+        const g = (await db.execute(sql`SELECT latitude, longitude FROM "cat".geographies WHERE id = ${l.geographyId}::uuid`)) as unknown as {
+          rows: { latitude: number | null; longitude: number | null }[];
+        };
+        if (g.rows[0]?.latitude != null) { l.latitude = g.rows[0].latitude; l.longitude = g.rows[0].longitude; }
+      } catch { /* a bad id just means no coordinates */ }
     }
   }
   const website = cleanWebsite(sub.website);
@@ -211,6 +222,20 @@ export default async function SubmissionsPage() {
               </div>
 
               <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1.5 mt-4 text-[13px]">
+                {cleanWebsite(s.website) && (
+                  <div className="sm:col-span-2">
+                    <dt className="font-mono text-[11px] uppercase tracking-[0.12em] text-muted">Website that will be published</dt>
+                    <dd className="mt-1 text-ink break-all">{cleanWebsite(s.website)}</dd>
+                  </div>
+                )}
+                {Array.isArray(s.locations) && s.locations.length > 0 && (
+                  <div className="sm:col-span-2">
+                    <dt className="font-mono text-[11px] uppercase tracking-[0.12em] text-muted">Places ({s.locations.length})</dt>
+                    <dd className="mt-1 text-ink">
+                      {s.locations.map((l) => [l.block, l.district, l.state].filter(Boolean).join(", ")).join(" · ")}
+                    </dd>
+                  </div>
+                )}
                 {s.domains && s.domains.length > 0 && (
                   <div className="sm:col-span-2">
                     <dt className="font-mono text-[11px] uppercase tracking-[0.12em] text-muted">Domains</dt>
