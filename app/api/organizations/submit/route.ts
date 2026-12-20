@@ -82,26 +82,39 @@ export async function POST(req: NextRequest) {
 }
 
 /**
- * Tell the editors a submission is waiting (it used to sit unseen in the
- * queue). Off with SUBMISSION_EMAIL=off or when email isn't configured.
+ * Tell the approvers a submission is waiting (it used to sit unseen in the
+ * queue). Approvers are SUBMISSION_APPROVER_EMAILS (comma-separated), else the
+ * Hub's admins and editors. Off with SUBMISSION_EMAIL=off or when email isn't
+ * configured. Every attempt is written to the audit log, so a send that fails
+ * can be seen in the admin instead of vanishing.
  */
 async function notifyEditors(s: Submission): Promise<void> {
-  if (process.env.SUBMISSION_EMAIL === "off") return;
+  const { writeAudit } = await import("@/lib/audit");
+  const note = (result: string, extra: Record<string, unknown> = {}) =>
+    writeAudit({ action: "submission.notified", entityType: "org_submission", meta: { result, name: s.name, type: s.submissionType, ...extra } });
+  if (process.env.SUBMISSION_EMAIL === "off") return void (await note("skipped: SUBMISSION_EMAIL=off"));
+  if (!process.env.RESEND_API_KEY || !process.env.RESEND_FROM_EMAIL) return void (await note("skipped: email not configured"));
   const { sql } = await import("drizzle-orm");
   const { db } = await import("@/lib/db");
   const { sendEmail } = await import("@/lib/notify/email");
   const { siteUrl } = await import("@/lib/share/links");
-  const to = ((await db.execute(sql`
-    SELECT email FROM "cat".users WHERE role IN ('admin', 'editor') AND email IS NOT NULL`)) as unknown as { rows: { email: string }[] })
-    .rows.map((u) => u.email);
-  if (!to.length) return;
+  const EMAIL_RE = /^\S+@\S+\.\S+$/;
+  const configured = (process.env.SUBMISSION_APPROVER_EMAILS ?? "").split(",").map((e) => e.trim().toLowerCase()).filter((e) => EMAIL_RE.test(e));
+  const to = configured.length
+    ? [...new Set(configured)]
+    : ((await db.execute(sql`
+        SELECT lower(email) AS email FROM "cat".users WHERE role IN ('admin', 'editor') AND email IS NOT NULL`)) as unknown as { rows: { email: string }[] })
+        .rows.map((u) => u.email);
+  if (!to.length) return void (await note("skipped: no approvers to tell"));
   // Nothing the submitter typed goes into the email: only the count and the admin link.
   const pending = ((await db.execute(sql`
     SELECT count(*)::int AS n FROM "cat".org_submissions WHERE status = 'pending'`)) as unknown as { rows: { n: number }[] }).rows[0]?.n ?? 1;
-  const link = (await siteUrl("/admin/submissions")) ?? "the Hub admin, under Submissions";
-  await sendEmail({
+  const link = (await siteUrl("/admin/submissions")) ?? "https://hub.agroecologyindia.org/admin/submissions";
+  const result = await sendEmail({
     to,
     subject: `Organisation submissions waiting: ${pending}`,
     text: `A ${s.submissionType === "new" ? "new organisation" : "change to an organisation"} was submitted to the Organisations map. ${pending} submission${pending === 1 ? " is" : "s are"} waiting for review.\n\nReview them at ${link}.`,
   });
+  if (result !== "sent") console.error("[org-submit] approver email", result);
+  await note(result, { recipients: to.length });
 }
