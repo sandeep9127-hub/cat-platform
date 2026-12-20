@@ -1,16 +1,32 @@
 import { redirect } from "next/navigation";
-import { eq } from "drizzle-orm";
+import { and, eq, gte } from "drizzle-orm";
 import { auth } from "@/auth";
 import { db, schema } from "@/lib/db";
 import { hashPassword, verifyPassword, passwordProblem } from "@/lib/auth/password";
 import { writeAudit } from "@/lib/audit";
+import { sendEmail } from "@/lib/notify/email";
 
 export const dynamic = "force-dynamic";
 
-/** Signed in through an emailed link in the last hour: the old password is not needed to set a new one. */
-function freshFromLink(session: { user?: unknown } | null): boolean {
-  const t = (session?.user as { linkAt?: number | null } | undefined)?.linkAt;
-  return typeof t === "number" && Date.now() - t < 60 * 60 * 1000;
+/**
+ * Signed in through an emailed link in the last hour, and no password has been set since that
+ * sign-in: the old password is not needed. Single use: setting a password writes an audit row,
+ * which closes this window for that sign-in.
+ */
+async function freshFromLink(session: { user?: unknown } | null): Promise<boolean> {
+  const u = session?.user as { linkAt?: number | null; id?: string } | undefined;
+  const t = u?.linkAt;
+  if (typeof t !== "number" || !u?.id || Date.now() - t >= 60 * 60 * 1000) return false;
+  const used = await db
+    .select({ id: schema.auditLog.id })
+    .from(schema.auditLog)
+    .where(and(
+      eq(schema.auditLog.action, "account.password_changed"),
+      eq(schema.auditLog.entityId, u.id),
+      gte(schema.auditLog.createdAt, new Date(t - 5000)),
+    ))
+    .limit(1);
+  return used.length === 0;
 }
 
 async function changePassword(formData: FormData) {
@@ -31,7 +47,7 @@ async function changePassword(formData: FormData) {
   if (!u) redirect("/signin");
   // If a password already exists, require the current one, unless they just signed in
   // with an emailed link (forgot-password) or have no password yet.
-  if (u.passwordHash && !freshFromLink(session) && !verifyPassword(current, u.passwordHash)) {
+  if (u.passwordHash && !(await freshFromLink(session)) && !verifyPassword(current, u.passwordHash)) {
     redirect("/admin/account?error=current");
   }
 
@@ -43,6 +59,14 @@ async function changePassword(formData: FormData) {
     entityType: "user",
     entityId: uid ?? null,
   });
+  // Tell the account owner, so an unexpected change is noticed.
+  if (u.email) {
+    await sendEmail({
+      to: u.email,
+      subject: "Your CAT Hub admin password was changed",
+      text: "The password for your CAT Hub admin account was just changed. If this was not you, sign in with an emailed link and change it again, and tell the team.",
+    });
+  }
   redirect("/admin/account?ok=1");
 }
 
@@ -59,7 +83,7 @@ export default async function AccountPage({
     ? await db.select().from(schema.users).where(eq(schema.users.id, uid)).limit(1)
     : [];
   const hasPassword = Boolean(u?.passwordHash);
-  const needsCurrent = hasPassword && !freshFromLink(session);
+  const needsCurrent = hasPassword && !(await freshFromLink(session));
 
   const input =
     "w-full px-4 py-2.5 rounded-card bg-paper border border-line text-[14px] text-ink placeholder:text-muted focus:outline-none focus:border-teal transition-colors";
