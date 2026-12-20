@@ -1,6 +1,7 @@
 import NextAuth from "next-auth";
 import Resend from "next-auth/providers/resend";
 import Credentials from "next-auth/providers/credentials";
+import { pwFingerprint } from "@/lib/auth/linkfp";
 import { DrizzleAdapter } from "@auth/drizzle-adapter";
 import { eq } from "drizzle-orm";
 import { db } from "@/lib/db";
@@ -54,6 +55,17 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   }),
   callbacks: {
     ...authConfig.callbacks,
+    // On an emailed-link sign-in, remember which password the account had at that moment.
+    // The Account page lets the link skip the old password only while that is still true,
+    // so setting a new password closes the window with no separate log or clock involved.
+    async jwt(params) {
+      const token = await authConfig.callbacks.jwt(params as never);
+      if (params.account?.provider === "resend" && params.user?.id) {
+        const [row] = await db.select({ h: users.passwordHash }).from(users).where(eq(users.id, params.user.id)).limit(1);
+        (token as Record<string, unknown>).linkFp = pwFingerprint(row?.h);
+      }
+      return token;
+    },
     // Allowlist: a magic link only grants access to accounts that have been
     // pre-provisioned with an editor or admin role. Everyone else is denied,
     // even though the adapter may have created a stray reader row.

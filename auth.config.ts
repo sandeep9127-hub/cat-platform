@@ -48,6 +48,7 @@ export const authConfig = {
       if (session.user) {
         (session.user as { role?: string }).role = token.role as string | undefined;
         (session.user as { id?: string }).id = token.uid as string | undefined;
+        (session.user as { linkFp?: string | null }).linkFp = (token.linkFp as string | undefined) ?? null;
         (session.user as { linkAt?: number | null }).linkAt = (token.linkAt as number | null | undefined) ?? null;
       }
       return session;
