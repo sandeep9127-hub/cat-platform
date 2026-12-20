@@ -7,6 +7,7 @@ type Img = { key: string; id: string; preview: string; caption: string; credit: 
 type Row = { label: string; value: string; sourceUrl: string };
 type Out = { claim: string; figure: string; sourceUrl: string };
 type Src = { url: string; note: string };
+type Doc = { key: string; id: string; name: string; note: string };
 
 const field = "w-full rounded-lg border border-line bg-white px-3 py-2.5 text-[15px] text-ink placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-teal/40";
 const label = "block text-[13.5px] font-medium text-ink mb-1.5";
@@ -32,6 +33,8 @@ export function SolutionForm({ themes, principles, states }: { themes: Opt[]; pr
   const [outcomes, setOutcomes] = useState<Out[]>([{ claim: "", figure: "", sourceUrl: "" }]);
   const [sources, setSources] = useState<Src[]>([{ url: "", note: "" }]);
   const [images, setImages] = useState<Img[]>([]);
+  const [docs, setDocs] = useState<Doc[]>([]);
+  const docRef = useRef<HTMLInputElement>(null);
   const [consent, setConsent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -65,6 +68,26 @@ export function SolutionForm({ themes, principles, states }: { themes: Opt[]; pr
     if (fileRef.current) fileRef.current.value = "";
   }
 
+  async function addDocs(files: FileList | null) {
+    if (!files?.length) return;
+    setError("");
+    setUploading(true);
+    for (const file of Array.from(files).slice(0, 3 - docs.length)) {
+      const fd = new FormData();
+      fd.append("file", file);
+      try {
+        const r = await fetch("/api/solutions/upload-doc", { method: "POST", body: fd });
+        const j = await r.json();
+        if (!r.ok) throw new Error(j.error || "Upload failed");
+        setDocs((p) => [...p, { key: j.key, id: j.id, name: j.name, note: "" }]);
+      } catch (e) {
+        setError((e as Error).message);
+      }
+    }
+    setUploading(false);
+    if (docRef.current) docRef.current.value = "";
+  }
+
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
@@ -78,6 +101,7 @@ export function SolutionForm({ themes, principles, states }: { themes: Opt[]; pr
           ...f, themes: themeSel, principles: princSel, consent,
           implementers: split(f.implementers), funders: split(f.funders),
           metrics, outcomes, sources: sources.filter((s) => s.url.trim()),
+          documents: docs.map(({ key, name, note }) => ({ key, name, note })),
           images: images.map(({ key, caption, credit, alt }) => ({ key, caption, credit, alt })),
         }),
       });
@@ -230,7 +254,7 @@ export function SolutionForm({ themes, principles, states }: { themes: Opt[]; pr
 
       <section className={card} aria-labelledby="s7">
         <h2 id="s7" className={sectionTitle}>7. Your sources</h2>
-        <p className={hint}>Links to a programme page, report, news piece or government page that backs what you wrote. We read them and check your claims against them. No link? Leave this empty and we will search public sources ourselves.</p>
+        <p className={hint}>Links to a programme page, report, news piece or government page that backs what you wrote. We read them and check your claims against them. No link or file? Leave this empty and we will search public sources ourselves.</p>
         <div className="mt-4 grid gap-3">
           {sources.map((s, i) => (
             <div key={i} className="grid gap-2 sm:grid-cols-[1.4fr_1fr]">
@@ -242,6 +266,26 @@ export function SolutionForm({ themes, principles, states }: { themes: Opt[]; pr
           ))}
           {sources.length < 8 && <button type="button" className="text-teal text-[14px] text-left underline underline-offset-4"
             onClick={() => setSources((p) => [...p, { url: "", note: "" }])}>Add another source</button>}
+        </div>
+        <h3 className="text-[15px] font-medium text-ink mt-7">Or upload a report</h3>
+        <p className={hint}>A PDF or Word (.docx) file, up to 15 MB, up to 3 files. Only our editors can open it; it is not shown publicly.</p>
+        <div className="mt-3 grid gap-3">
+          {docs.map((d, i) => (
+            <div key={d.id} className="grid gap-2 sm:grid-cols-[1.2fr_1.2fr_auto] items-center">
+              <span className="text-[14.5px] text-ink truncate" title={d.name}>{d.name}</span>
+              <input aria-label={`Uploaded file ${i + 1} note`} className={field} placeholder="What it shows (optional)" value={d.note} maxLength={240}
+                onChange={(e) => setDocs((p) => p.map((x, j) => j === i ? { ...x, note: e.target.value } : x))} />
+              <button type="button" className="text-[13px] text-muted underline" onClick={() => setDocs((p) => p.filter((_, j) => j !== i))}>Remove</button>
+            </div>
+          ))}
+          {docs.length < 3 && (
+            <div>
+              <input ref={docRef} type="file" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" multiple className="sr-only" id="proofdocs" onChange={(e) => addDocs(e.target.files)} />
+              <label htmlFor="proofdocs" className="inline-block cursor-pointer rounded-lg border border-line bg-white px-4 py-2.5 text-[14.5px] text-ink hover:border-ink/40">
+                {uploading ? "Uploading…" : "Choose a PDF or Word file"}
+              </label>
+            </div>
+          )}
         </div>
       </section>
 

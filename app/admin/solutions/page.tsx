@@ -127,12 +127,12 @@ export default async function SolutionsAdminPage({ searchParams }: { searchParam
                     <li key={i} className="px-3 py-2.5 text-[13.5px]">
                       <span className="flex items-start gap-2"><span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${STATUS_DOT[c.status]}`} />
                         <span><span className="text-ink">{c.claim}</span> <span className="text-muted">· {STATUS_TEXT[c.status]}</span></span></span>
-                      {c.quote && <span className="block ml-4 mt-1 text-muted italic">“{c.quote}”{c.source && <> · <a className="underline" href={c.source} target="_blank" rel="noreferrer">source</a></>}</span>}
+                      {c.quote && <span className="block ml-4 mt-1 text-muted italic">“{c.quote}”{c.source && (c.source.startsWith("http") ? <> · <a className="underline" href={c.source} target="_blank" rel="noreferrer">source</a></> : <> · {c.source}</>)}</span>}
                     </li>
                   ))}
                 </ul>
                 <ul className="mt-2 text-[12.5px] text-muted">
-                  {v.sourcesUsed.map((s, i) => <li key={i}>{s.ok ? "Read" : "Could not read"}: <a className="underline" href={s.url} target="_blank" rel="noreferrer">{s.url}</a>{s.note ? ` (${s.note})` : ""}</li>)}
+                  {v.sourcesUsed.map((s, i) => <li key={i}>{s.ok ? "Read" : "Could not read"}: {s.url.startsWith("http") ? <a className="underline" href={s.url} target="_blank" rel="noreferrer">{s.url}</a> : s.url}{s.note ? ` (${s.note})` : ""}</li>)}
                 </ul>
               </div>
             ) : <p className="text-[14px] text-muted mt-2">The check is still running or did not finish. Reload in a minute, or run it again.</p>}
@@ -155,6 +155,17 @@ export default async function SolutionsAdminPage({ searchParams }: { searchParam
             {p.implementers.length > 0 && <p className="text-[13.5px] text-muted mt-1">Partners: {p.implementers.join(", ")}</p>}
             {p.funders.length > 0 && <p className="text-[13.5px] text-muted mt-1">Funders: {p.funders.join(", ")}</p>}
             <p className="text-[13.5px] text-muted mt-1">From {sel.contributor.name} ({sel.contributor.email}){sel.contributor.organisation ? `, ${sel.contributor.organisation}` : ""}</p>
+
+            {(p.documents ?? []).length > 0 && (
+              <>
+                <h3 className={`${label} mt-6`}>Uploaded proof</h3>
+                <ul className="mt-2 text-[14px]">
+                  {p.documents.map((d) => (
+                    <li key={d.key}><a className="underline text-teal" href={`/api/admin/solutions/proof/${d.key.split("/").pop()}`}>{d.name}</a>{d.note ? <span className="text-muted"> · {d.note}</span> : null}</li>
+                  ))}
+                </ul>
+              </>
+            )}
 
             {p.images.length > 0 && (
               <>

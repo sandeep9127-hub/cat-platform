@@ -11,6 +11,10 @@
     {
       "path": "/api/cron/agent",
       "schedule": "30 3 * * *"
+    },
+    {
+      "path": "/api/cron/solution-uploads",
+      "schedule": "0 4 * * 0"
     }
   ]
 }

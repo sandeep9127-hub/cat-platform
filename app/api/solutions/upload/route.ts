@@ -23,6 +23,7 @@ export async function POST(req: NextRequest) {
   const { storageEnabled, putObject } = await import("@/lib/storage/r2");
   if (!storageEnabled()) return NextResponse.json({ error: "Photo upload is not available right now." }, { status: 503 });
 
+  if (Number(req.headers.get("content-length") ?? 0) > 9 * 1024 * 1024) return NextResponse.json({ error: "That photo is over 8 MB." }, { status: 413 });
   let file: File | null = null;
   try {
     const fd = await req.formData();
@@ -46,6 +47,7 @@ export async function POST(req: NextRequest) {
       .toBuffer();
     const id = randomUUID();
     await putObject(`solutions/uploads/${id}.webp`, new Uint8Array(out), "image/webp");
+    await (await import("@/lib/solutions/submissions")).recordUpload(`solutions/uploads/${id}.webp`);
     return NextResponse.json({ ok: true, key: `solutions/uploads/${id}.webp`, id });
   } catch (e) {
     console.error("[solutions/upload]", (e as Error).message);

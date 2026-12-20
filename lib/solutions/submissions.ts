@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { CATEGORY_SLUGS } from "@/lib/data/categories";
 import { PRINCIPLES } from "@/lib/data/principles";
 import { STATE_CODES } from "@/lib/solutions/states";
+import { DOC_KEY_RE } from "@/lib/solutions/proof";
 import { geocodeState, safeHttpUrl, slugify, type FactSheet } from "@/lib/factsheet/generate";
 
 type R<T> = { rows: T[] };
@@ -11,6 +12,8 @@ const q = async <T,>(s: ReturnType<typeof sql>) => ((await db.execute(s)) as unk
 /** A photo a contributor uploaded. `key` is an R2 object key we generated. */
 export type SolutionImage = { key: string; caption: string; credit: string; alt: string };
 export type SolutionSource = { url: string; note: string };
+/** A PDF or Word report the contributor uploaded as proof (private; editors only). */
+export type SolutionDoc = { key: string; name: string; note: string };
 export type SolutionPayload = {
   title: string;
   oneLiner: string;
@@ -30,6 +33,7 @@ export type SolutionPayload = {
   insight: { whatsWorking: string; whyItMatters: string; whatsNext: string };
   principles: string[];
   sources: SolutionSource[];
+  documents: SolutionDoc[];
   images: SolutionImage[];
 };
 export type Contributor = { name: string; email: string; organisation: string };
@@ -81,6 +85,10 @@ export function ensureSolutionTables(): Promise<void> {
       fact_sheet_slug text,
       reject_reason text
     )`);
+    await db.execute(sql`CREATE TABLE IF NOT EXISTS "cat".solution_uploads (
+      key text PRIMARY KEY,
+      created_at timestamptz NOT NULL DEFAULT now()
+    )`);
     await db.execute(sql`ALTER TABLE "cat".solution_factsheets ADD COLUMN IF NOT EXISTS images jsonb NOT NULL DEFAULT '[]'::jsonb`);
   })().catch((e) => { ensured = null; throw e; });
   return ensured;
@@ -117,6 +125,11 @@ export function parsePayload(body: Record<string, unknown>): { ok: true; payload
       const url = safeHttpUrl(typeof o?.url === "string" ? o.url.trim() : "");
       return url ? [{ url, note: s(o.note, 240) }] : [];
     });
+  const documents: SolutionDoc[] = (Array.isArray(body.documents) ? body.documents : []).slice(0, 3).flatMap((x) => {
+    const o = x as Record<string, unknown>;
+    const key = s(o?.key, 80);
+    return DOC_KEY_RE.test(key) ? [{ key, name: s(o.name, 120) || "Uploaded report", note: s(o.note, 240) }] : [];
+  });
   const principles = list(body.principles, 13, 60).filter((p) => PRINCIPLES.some((x) => x.slug === p));
   const images: SolutionImage[] = (Array.isArray(body.images) ? body.images : []).slice(0, 6).flatMap((x) => {
     const o = x as Record<string, unknown>;
@@ -153,7 +166,7 @@ export function parsePayload(body: Record<string, unknown>): { ok: true; payload
       }),
       // No "what's hard" field: fact sheets never critique anyone.
       insight: { whatsWorking: long(body.whatsWorking, 400), whyItMatters: long(body.whyItMatters, 400), whatsNext: long(body.whatsNext, 400) },
-      principles, sources, images,
+      principles, sources, documents, images,
     },
   };
 }
@@ -257,4 +270,54 @@ export async function publishSolutionSubmission(sub: SubmissionRow, by: string):
     console.error("[solutions] index after publish failed", slug, (e as Error).message);
   }
   return { slug };
+}
+
+/** Remember an uploaded file so unused ones can be cleaned up later. */
+export async function recordUpload(key: string): Promise<void> {
+  await ensureSolutionTables();
+  await db.execute(sql`INSERT INTO "cat".solution_uploads (key) VALUES (${key}) ON CONFLICT DO NOTHING`);
+}
+
+/**
+ * Free storage: delete uploads that never made it into a submission (older than 2 days),
+ * and the photos and files of submissions rejected over 30 days ago.
+ * Anything used by a published fact sheet is always kept.
+ */
+export async function cleanupSolutionUploads(): Promise<{ orphans: number; rejected: number }> {
+  await ensureSolutionTables();
+  const { deleteObject } = await import("@/lib/storage/r2");
+  const inSheet = async (key: string) =>
+    (await q<{ one: number }>(sql`SELECT 1 AS one FROM "cat".solution_factsheets WHERE images @> ${JSON.stringify([{ key }])}::jsonb LIMIT 1`)).length > 0;
+
+  let orphans = 0;
+  const old = await q<{ key: string }>(sql`
+    SELECT u.key FROM "cat".solution_uploads u
+    WHERE u.created_at < now() - interval '2 days'
+      AND NOT EXISTS (SELECT 1 FROM "cat".solution_submissions s WHERE s.payload::text LIKE '%' || u.key || '%')
+    LIMIT 500`);
+  for (const { key } of old) {
+    if (await inSheet(key)) continue;
+    await deleteObject(key).catch(() => {});
+    await db.execute(sql`DELETE FROM "cat".solution_uploads WHERE key = ${key}`);
+    orphans++;
+  }
+
+  let rejected = 0;
+  const rej = await q<{ id: string; payload: SolutionPayload }>(sql`
+    SELECT id, payload FROM "cat".solution_submissions
+    WHERE status = 'rejected' AND decided_at < now() - interval '30 days'
+      AND (jsonb_array_length(payload->'images') > 0 OR jsonb_array_length(COALESCE(payload->'documents','[]'::jsonb)) > 0)
+    LIMIT 100`);
+  for (const r of rej) {
+    const keys = [...(r.payload.images ?? []).map((i) => i.key), ...(r.payload.documents ?? []).map((d) => d.key)];
+    for (const key of keys) {
+      if (await inSheet(key)) continue;
+      await deleteObject(key).catch(() => {});
+      await db.execute(sql`DELETE FROM "cat".solution_uploads WHERE key = ${key}`);
+    }
+    const next = { ...r.payload, images: [], documents: [] };
+    await db.execute(sql`UPDATE "cat".solution_submissions SET payload = ${JSON.stringify(next)}::jsonb WHERE id = ${r.id}::uuid`);
+    rejected++;
+  }
+  return { orphans, rejected };
 }

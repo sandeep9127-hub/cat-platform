@@ -2,6 +2,7 @@ import { assertSafeFetchUrl } from "@/lib/security/ssrf";
 import { claudeEnabled, claudeMessage } from "@/lib/ai/claude";
 import { BLOCKED_DOMAINS, safeHttpUrl } from "@/lib/factsheet/generate";
 import { STATE_OPTIONS } from "@/lib/solutions/states";
+import { extractProofText } from "@/lib/solutions/proof";
 import type { ClaimCheck, Contributor, SolutionPayload, Verification } from "@/lib/solutions/submissions";
 
 const MAX_BYTES = 400_000;
@@ -129,8 +130,20 @@ export async function verifySubmission(p: SolutionPayload, c: Contributor): Prom
   }
 
   const fetched = await Promise.all(p.sources.map(async (s) => ({ url: s.url, ...(await fetchText(s.url)) })));
-  const good = fetched.filter((f) => f.ok);
-  const sourcesUsed = fetched.map((f) => ({ url: f.url, ok: f.ok, note: f.note }));
+  // Uploaded reports (PDF or Word): read their text the same way as a web page.
+  const docs = await Promise.all((p.documents ?? []).map(async (d) => {
+    const label = `Uploaded file: ${d.name}`;
+    try {
+      const { getObjectBytes } = await import("@/lib/storage/r2");
+      const bytes = await getObjectBytes(d.key);
+      const text = await extractProofText(bytes, d.key.endsWith(".pdf") ? "pdf" : "docx");
+      return text.length > 200 ? { url: label, ok: true, text } : { url: label, ok: false, text: "", note: "no readable text (a scan?)" };
+    } catch {
+      return { url: label, ok: false, text: "", note: "could not open the file" };
+    }
+  }));
+  const good = [...fetched, ...docs].filter((f) => f.ok);
+  const sourcesUsed = [...fetched, ...docs].map((f) => ({ url: f.url, ok: f.ok, note: "note" in f ? f.note : undefined }));
   const search = good.length === 0;
 
   const list = claims.map((x, i) => `${i + 1}. ${defang(x.text)}`).join("\n");
@@ -163,7 +176,8 @@ export async function verifySubmission(p: SolutionPayload, c: Contributor): Prom
     // A "supported" without a quote does not count.
     const status: ClaimCheck["status"] = hit?.status === "supported" && !hit.quote ? "not_found" : hit?.status ?? "not_found";
     // The link came from the model reading web pages: keep only a plain http(s) address.
-    return { claim: cl.text, status, source: safeHttpUrl(hit?.source), quote: hit?.quote ? hit.quote.slice(0, 220) : null };
+    const src = hit?.source ?? null;
+    return { claim: cl.text, status, source: src && src.startsWith("Uploaded file: ") ? src.slice(0, 160) : safeHttpUrl(src), quote: hit?.quote ? hit.quote.slice(0, 220) : null };
   });
   const domain = c.email.split("@")[1] ?? "";
   const generic = /(gmail|yahoo|outlook|hotmail|proton|rediff)\./i.test(domain);
@@ -178,7 +192,7 @@ export async function verifySubmission(p: SolutionPayload, c: Contributor): Prom
       }
     });
   // Proof hosted only on the contributor's own domain is not independent: never enough for the top band.
-  const independent = good.some((f) => { try { return !domain || generic || !new URL(f.url).hostname.endsWith(domain); } catch { return false; } });
+  const independent = good.filter((f) => f.url.startsWith("http")).some((f) => { try { return !domain || generic || !new URL(f.url).hostname.endsWith(domain); } catch { return false; } });
   const rawConfidence = scoreClaims(
     claims.map((cl, i) => ({ weight: cl.weight, status: checks[i].status })),
     { search, emailMatchesSource },
