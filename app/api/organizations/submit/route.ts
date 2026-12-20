@@ -92,7 +92,8 @@ async function notifyEditors(s: Submission): Promise<void> {
   const { writeAudit } = await import("@/lib/audit");
   const note = (result: string, extra: Record<string, unknown> = {}) =>
     writeAudit({ action: "submission.notified", entityType: "org_submission", meta: { result, name: s.name, type: s.submissionType, ...extra } });
-  if (process.env.SUBMISSION_EMAIL === "off") return void (await note("skipped: SUBMISSION_EMAIL=off"));
+  if (process.env.SUBMISSION_EMAIL === "off")
+    return void (await note("skipped: SUBMISSION_EMAIL=off", { commit: process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7), env: process.env.VERCEL_ENV }));
   if (!process.env.RESEND_API_KEY || !process.env.RESEND_FROM_EMAIL) return void (await note("skipped: email not configured"));
   const { sql } = await import("drizzle-orm");
   const { db } = await import("@/lib/db");
