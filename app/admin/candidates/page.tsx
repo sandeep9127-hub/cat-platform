@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { GenerateButton } from "@/components/admin/GenerateButton";
 import { and, desc, eq } from "drizzle-orm";
 import { auth } from "@/auth";
 import { db, schema } from "@/lib/db";
@@ -200,16 +201,16 @@ export default async function AdminCandidates({
                   <div className="flex items-center gap-3 shrink-0">
                     {!hasDupe && (
                       <form action={`/api/admin/candidates/${c.id}/factsheet`} method="post">
-                        <button className="font-mono text-[11px] uppercase tracking-[0.12em] text-paper bg-deep-teal hover:bg-teal px-3 py-2 rounded-card transition-colors">
+                        <GenerateButton className="font-mono text-[11px] uppercase tracking-[0.12em] text-paper bg-deep-teal hover:bg-teal px-3 py-2 rounded-card transition-colors">
                           Generate → Atlas
-                        </button>
+                        </GenerateButton>
                       </form>
                     )}
                     {hasDupe && (
                       <form action={`/api/admin/candidates/${c.id}/factsheet`} method="post">
-                        <button className="font-mono text-[11px] uppercase tracking-[0.12em] text-muted border border-line hover:border-deep-teal hover:text-deep-teal px-3 py-2 rounded-card transition-colors">
+                        <GenerateButton className="font-mono text-[11px] uppercase tracking-[0.12em] text-muted border border-line hover:border-deep-teal hover:text-deep-teal px-3 py-2 rounded-card transition-colors">
                           Generate anyway
-                        </button>
+                        </GenerateButton>
                       </form>
                     )}
                     <form action={`/api/admin/candidates/${c.id}/dismiss`} method="post">
