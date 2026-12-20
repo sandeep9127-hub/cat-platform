@@ -177,8 +177,9 @@ export default async function FactSheetPage({ params }: { params: Promise<{ slug
             {insightCards.length > 0 && (
               <Section title="At a glance">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  {insightCards.map((c) => (
-                    <div key={c.k} className="rounded-card border border-line bg-paper p-5 flex gap-4 items-start">
+                  {insightCards.map((c, i) => (
+                    // With an odd number of cards the last one spans the row, so there is no empty slot.
+                    <div key={c.k} className={`rounded-card border border-line bg-paper p-5 flex gap-4 items-start ${insightCards.length % 2 === 1 && i === insightCards.length - 1 ? "sm:col-span-2" : ""}`}>
                       <Image
                         src={glanceIconWeb(c.k as GlanceKey)}
                         alt=""
