@@ -7,6 +7,12 @@ import { writeAudit } from "@/lib/audit";
 
 export const dynamic = "force-dynamic";
 
+/** Signed in through an emailed link in the last hour: the old password is not needed to set a new one. */
+function freshFromLink(session: { user?: unknown } | null): boolean {
+  const t = (session?.user as { linkAt?: number | null } | undefined)?.linkAt;
+  return typeof t === "number" && Date.now() - t < 60 * 60 * 1000;
+}
+
 async function changePassword(formData: FormData) {
   "use server";
   const session = await auth();
@@ -23,8 +29,9 @@ async function changePassword(formData: FormData) {
 
   const [u] = await db.select().from(schema.users).where(eq(schema.users.id, uid!)).limit(1);
   if (!u) redirect("/signin");
-  // If a password already exists, require the current one. First-time set skips this.
-  if (u.passwordHash && !verifyPassword(current, u.passwordHash)) {
+  // If a password already exists, require the current one, unless they just signed in
+  // with an emailed link (forgot-password) or have no password yet.
+  if (u.passwordHash && !freshFromLink(session) && !verifyPassword(current, u.passwordHash)) {
     redirect("/admin/account?error=current");
   }
 
@@ -52,6 +59,7 @@ export default async function AccountPage({
     ? await db.select().from(schema.users).where(eq(schema.users.id, uid)).limit(1)
     : [];
   const hasPassword = Boolean(u?.passwordHash);
+  const needsCurrent = hasPassword && !freshFromLink(session);
 
   const input =
     "w-full px-4 py-2.5 rounded-card bg-paper border border-line text-[14px] text-ink placeholder:text-muted focus:outline-none focus:border-teal transition-colors";
@@ -64,6 +72,11 @@ export default async function AccountPage({
           {hasPassword ? "Change password" : "Set a password"}
         </h1>
         <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-muted mt-2">{email}</p>
+        {hasPassword && !needsCurrent ? (
+          <p className="text-[13.5px] text-ink-soft mt-3">
+            You signed in with an emailed link, so you can choose a new password without the old one.
+          </p>
+        ) : null}
       </header>
 
       {sp.ok ? (
@@ -82,7 +95,7 @@ export default async function AccountPage({
       ) : null}
 
       <form action={changePassword} className="flex flex-col gap-3">
-        {hasPassword ? (
+        {needsCurrent ? (
           <label className="flex flex-col gap-1.5">
             <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-muted">Current password</span>
             <input type="password" name="current" autoComplete="current-password" className={input} />

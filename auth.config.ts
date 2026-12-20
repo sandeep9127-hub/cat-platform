@@ -33,7 +33,11 @@ export const authConfig = {
       const role = (auth?.user as { role?: string } | undefined)?.role;
       return role === "admin" || role === "editor";
     },
-    jwt({ token, user }) {
+    jwt({ token, user, account }) {
+      // Remember that this session started from an emailed link: it proves the
+      // person controls the address, so the Account page lets them set a new
+      // password without the old one (the "forgot password" case).
+      if (account) token.linkAt = account.provider === "resend" ? Date.now() : null;
       if (user) {
         token.role = (user as { role?: string }).role ?? "reader";
         token.uid = user.id;
@@ -44,6 +48,7 @@ export const authConfig = {
       if (session.user) {
         (session.user as { role?: string }).role = token.role as string | undefined;
         (session.user as { id?: string }).id = token.uid as string | undefined;
+        (session.user as { linkAt?: number | null }).linkAt = (token.linkAt as number | null | undefined) ?? null;
       }
       return session;
     },
