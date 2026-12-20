@@ -128,7 +128,7 @@ export function parsePayload(body: Record<string, unknown>): { ok: true; payload
   const documents: SolutionDoc[] = (Array.isArray(body.documents) ? body.documents : []).slice(0, 3).flatMap((x) => {
     const o = x as Record<string, unknown>;
     const key = s(o?.key, 80);
-    return DOC_KEY_RE.test(key) ? [{ key, name: s(o.name, 120) || "Uploaded report", note: s(o.note, 240) }] : [];
+    return DOC_KEY_RE.test(key) ? [{ key, name: s(o.name, 120).replace(/[^\w .()-]/g, "") || "Uploaded report", note: s(o.note, 240) }] : [];
   });
   const principles = list(body.principles, 13, 60).filter((p) => PRINCIPLES.some((x) => x.slug === p));
   const images: SolutionImage[] = (Array.isArray(body.images) ? body.images : []).slice(0, 6).flatMap((x) => {
@@ -312,6 +312,9 @@ export async function cleanupSolutionUploads(): Promise<{ orphans: number; rejec
     const keys = [...(r.payload.images ?? []).map((i) => i.key), ...(r.payload.documents ?? []).map((d) => d.key)];
     for (const key of keys) {
       if (await inSheet(key)) continue;
+      const shared = await q<{ one: number }>(sql`SELECT 1 AS one FROM "cat".solution_submissions
+        WHERE id <> ${r.id}::uuid AND status <> 'rejected' AND payload::text LIKE '%' || ${key} || '%' LIMIT 1`);
+      if (shared.length) continue;
       await deleteObject(key).catch(() => {});
       await db.execute(sql`DELETE FROM "cat".solution_uploads WHERE key = ${key}`);
     }

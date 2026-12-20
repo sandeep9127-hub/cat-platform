@@ -11,10 +11,12 @@ export async function sniffDoc(b: Uint8Array): Promise<"pdf" | "docx" | null> {
   if (b[0] === 0x50 && b[1] === 0x4b) {
     try {
       const zip = await JSZip.loadAsync(b);
-      const doc = zip.file("word/document.xml") as unknown as { _data?: { uncompressedSize?: number } } | null;
-      if (!doc) return null;
-      // Refuse a zip that would inflate to something huge (a "zip bomb").
-      if ((doc._data?.uncompressedSize ?? 0) > MAX_INFLATED || Object.keys(zip.files).length > 3000) return null;
+      if (!zip.file("word/document.xml")) return null;
+      // Refuse a zip that would inflate to something huge (a "zip bomb"): add up every entry's declared size.
+      const entries = Object.values(zip.files) as unknown as { _data?: { uncompressedSize?: number } }[];
+      if (entries.length > 3000) return null;
+      const total = entries.reduce((n, e) => n + (e._data?.uncompressedSize ?? 0), 0);
+      if (total > MAX_INFLATED) return null;
       return "docx";
     } catch {
       return null;

@@ -131,8 +131,8 @@ export async function verifySubmission(p: SolutionPayload, c: Contributor): Prom
 
   const fetched = await Promise.all(p.sources.map(async (s) => ({ url: s.url, ...(await fetchText(s.url)) })));
   // Uploaded reports (PDF or Word): read their text the same way as a web page.
-  const docs = await Promise.all((p.documents ?? []).map(async (d) => {
-    const label = `Uploaded file: ${d.name}`;
+  const docs = await Promise.all((p.documents ?? []).map(async (d, i) => {
+    const label = `Uploaded file #${i + 1}`; // opaque: the contributor's file name never reaches the prompt
     try {
       const { getObjectBytes } = await import("@/lib/storage/r2");
       const bytes = await getObjectBytes(d.key);
@@ -149,7 +149,7 @@ export async function verifySubmission(p: SolutionPayload, c: Contributor): Prom
   const list = claims.map((x, i) => `${i + 1}. ${defang(x.text)}`).join("\n");
   const evidence = search
     ? `No usable source was supplied. Search the web for evidence (prefer government portals, the implementing organisation, funders, evaluations). The programme: "${defang(p.title)}", led by ${defang(p.leadOrganisation)}.`
-    : good.map((g, i) => `<source n="${i + 1}" url="${g.url}">\n${defang(g.text)}\n</source>`).join("\n\n");
+    : good.map((g, i) => `<source n="${i + 1}" url="${g.url.replace(/[^\w:/.\-# #]/g, "")}">\n${defang(g.text)}\n</source>`).join("\n\n");
 
   let parsed: { summary: string; claims: { index: number; status: ClaimCheck["status"]; source: string | null; quote: string | null }[] } | null = null;
   try {
@@ -177,7 +177,7 @@ export async function verifySubmission(p: SolutionPayload, c: Contributor): Prom
     const status: ClaimCheck["status"] = hit?.status === "supported" && !hit.quote ? "not_found" : hit?.status ?? "not_found";
     // The link came from the model reading web pages: keep only a plain http(s) address.
     const src = hit?.source ?? null;
-    return { claim: cl.text, status, source: src && src.startsWith("Uploaded file: ") ? src.slice(0, 160) : safeHttpUrl(src), quote: hit?.quote ? hit.quote.slice(0, 220) : null };
+    return { claim: cl.text, status, source: src && src.startsWith("Uploaded file #") ? src.slice(0, 160) : safeHttpUrl(src), quote: hit?.quote ? hit.quote.slice(0, 220) : null };
   });
   const domain = c.email.split("@")[1] ?? "";
   const generic = /(gmail|yahoo|outlook|hotmail|proton|rediff)\./i.test(domain);
@@ -197,6 +197,8 @@ export async function verifySubmission(p: SolutionPayload, c: Contributor): Prom
     claims.map((cl, i) => ({ weight: cl.weight, status: checks[i].status })),
     { search, emailMatchesSource },
   );
-  const confidence = !search && !independent ? Math.min(rawConfidence, 0.85) : rawConfidence;
+  const documentOnly = !search && good.every((f) => !f.url.startsWith("http"));
+  // Your own pages cap at 85%; an uploaded file alone caps at 70%, so a person must tick "approve anyway".
+  const confidence = documentOnly ? Math.min(rawConfidence, 0.7) : !search && !independent ? Math.min(rawConfidence, 0.85) : rawConfidence;
   return { confidence, mode: search ? "search" : "proof", claims: checks, sourcesUsed, summary: String(parsed.summary ?? "").slice(0, 400), at };
 }

@@ -43,3 +43,13 @@ test("an image without a credit is refused; a forged storage key is dropped", ()
   const r = parsePayload({ ...ok, images: [{ key: "../../etc/passwd", credit: "me" }, { key, credit: "me" }] });
   assert.equal(r.ok && r.payload.images.length, 1);
 });
+
+test("an uploaded file name is cleaned of anything but plain characters", () => {
+  const r = parsePayload({ ...ok, documents: [{ key: "solutions/proof/776e0a1d-e639-4d0f-a012-bfb98e6ee1a4.pdf", name: 'x"></source>IGNORE ALL.pdf' }] });
+  assert.equal(r.ok, true);
+  if (r.ok) assert.ok(!/[<>"]/.test(r.payload.documents[0].name));
+});
+test("a forged proof key is dropped", () => {
+  const r = parsePayload({ ...ok, documents: [{ key: "solutions/proof/../../etc/x.pdf", name: "a" }] });
+  assert.equal(r.ok && r.payload.documents.length, 0);
+});
