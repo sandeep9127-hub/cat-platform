@@ -36,6 +36,20 @@ async function actor() {
   };
 }
 
+type SubLoc = {
+  state?: string | null; district?: string | null; subdistrict?: string | null; block?: string | null;
+  latitude?: number | null; longitude?: number | null; geographyId?: string | null;
+};
+
+/** Fix a pasted "https://http//host" and bare hosts; empty stays empty. */
+function cleanWebsite(w: string | null | undefined): string | null {
+  let v = (w ?? "").trim();
+  if (!v) return null;
+  v = v.replace(/^https?:\/\/(https?:?\/\/)/i, "$1");
+  if (!/^https?:\/\//i.test(v)) v = `https://${v}`;
+  return v;
+}
+
 /** Approve a submission: publish it into the live directory, then mark approved. */
 async function approve(formData: FormData) {
   "use server";
@@ -44,39 +58,66 @@ async function approve(formData: FormData) {
   const a = await actor();
 
   const r = await db.execute(sql`SELECT * FROM "cat".org_submissions WHERE id = ${id} AND status = 'pending'`);
-  const sub = (r as unknown as { rows: Sub[] }).rows[0];
+  const sub = (r as unknown as { rows: (Sub & { website: string | null; locations: SubLoc[] | null })[] }).rows[0];
   if (!sub) return;
 
+  // Every place the submitter listed; older rows only have the single legacy columns.
+  let locs: SubLoc[] = Array.isArray(sub.locations) ? sub.locations : [];
+  locs = locs.filter((l) => l && (l.state || l.district || l.block || l.subdistrict || l.geographyId || l.latitude != null));
+  if (!locs.length && (sub.state || sub.district || sub.latitude != null)) {
+    locs = [{ state: sub.state, district: sub.district, subdistrict: sub.subdistrict, block: sub.block, latitude: sub.latitude, longitude: sub.longitude }];
+  }
+  // The picker stores a geography id but no coordinates: use the geography's own point when it has one.
+  for (const l of locs) {
+    if (l.latitude == null && l.geographyId) {
+      const g = (await db.execute(sql`SELECT latitude, longitude FROM "cat".geographies WHERE id = ${l.geographyId}::uuid`)) as unknown as {
+        rows: { latitude: number | null; longitude: number | null }[];
+      };
+      if (g.rows[0]?.latitude != null) { l.latitude = g.rows[0].latitude; l.longitude = g.rows[0].longitude; }
+    }
+  }
+  const website = cleanWebsite(sub.website);
+
+  let orgId: string;
   if (sub.target_org_id) {
     // Edit suggestion: apply the submitted (non-empty) fields to the live org.
+    orgId = sub.target_org_id;
     await db.execute(sql`
       UPDATE "cat".directory_orgs SET
         name = COALESCE(NULLIF(${sub.name}, ''), name),
         org_type = COALESCE(NULLIF(${sub.org_type}, ''), org_type),
+        website = COALESCE(${website}, website),
         domains = COALESCE(${sub.domains ? JSON.stringify(sub.domains) : null}::jsonb, domains),
         contact_person = COALESCE(NULLIF(${sub.contact_person}, ''), contact_person),
         contact_email = COALESCE(NULLIF(${sub.contact_email}, ''), contact_email)
       WHERE id = ${sub.target_org_id}
     `);
   } else {
-    // New organisation: insert into directory + a location if we have one.
+    // New organisation: insert into the directory.
     const ins = await db.execute(sql`
       INSERT INTO "cat".directory_orgs
-        (name, org_type, org_type_raw, domains, contact_person, contact_email, provenance, is_published)
-      VALUES (${sub.name}, ${sub.org_type || "Other"}, ${sub.org_type || null},
+        (name, org_type, org_type_raw, website, domains, contact_person, contact_email, provenance, is_published)
+      VALUES (${sub.name}, ${sub.org_type || "Other"}, ${sub.org_type || null}, ${website},
               ${sub.domains ? JSON.stringify(sub.domains) : "[]"}::jsonb,
               ${sub.contact_person || null}, ${sub.contact_email || null}, 'self_submitted', true)
       RETURNING id
     `);
-    const orgId = (ins as unknown as { rows: { id: string }[] }).rows[0].id;
-    if (sub.state || sub.district || sub.latitude != null) {
-      await db.execute(sql`
-        INSERT INTO "cat".directory_locations
-          (org_id, state, district, subdistrict, block, latitude, longitude)
-        VALUES (${orgId}, ${sub.state}, ${sub.district}, ${sub.subdistrict}, ${sub.block},
-                ${sub.latitude}, ${sub.longitude})
-      `);
-    }
+    orgId = (ins as unknown as { rows: { id: string }[] }).rows[0].id;
+  }
+  // Add each place (edits add to what the org already has; a place already there is skipped).
+  for (const l of locs) {
+    await db.execute(sql`
+      INSERT INTO "cat".directory_locations (org_id, state, district, subdistrict, block, latitude, longitude)
+      SELECT ${orgId}::uuid, ${l.state ?? null}, ${l.district ?? null}, ${l.subdistrict ?? null}, ${l.block ?? null},
+             ${l.latitude ?? null}, ${l.longitude ?? null}
+      WHERE NOT EXISTS (
+        SELECT 1 FROM "cat".directory_locations x
+        WHERE x.org_id = ${orgId}::uuid
+          AND lower(coalesce(x.state, '')) = lower(${l.state ?? ""})
+          AND lower(coalesce(x.district, '')) = lower(${l.district ?? ""})
+          AND lower(coalesce(x.block, '')) = lower(${l.block ?? ""})
+      )
+    `);
   }
 
   await db.execute(sql`UPDATE "cat".org_submissions SET status = 'approved' WHERE id = ${id}`);
@@ -84,9 +125,10 @@ async function approve(formData: FormData) {
     actorUserId: a.id, actorEmail: a.email,
     action: sub.target_org_id ? "submission.edit.approved" : "submission.new.approved",
     entityType: "org_submission", entityId: id,
-    meta: { name: sub.name, targetOrgId: sub.target_org_id },
+    meta: { name: sub.name, targetOrgId: sub.target_org_id, locations: locs.length },
   });
   revalidatePath("/admin/submissions");
+  revalidatePath("/organizations");
 }
 
 async function reject(formData: FormData) {
