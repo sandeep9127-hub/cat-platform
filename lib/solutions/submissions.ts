@@ -57,6 +57,14 @@ export type SubmissionRow = {
   reject_reason: string | null;
 };
 
+/** True when a person must tick "approve anyway": no check, 70% or less, any contradiction, or an unconfirmed core claim. */
+export function isWeak(v: Verification | null): boolean {
+  if (!v) return true;
+  if (v.confidence <= 0.7) return true;
+  if (v.claims.some((c) => c.status === "contradicted")) return true;
+  return v.claims.slice(0, 3).some((c) => c.status !== "supported");
+}
+
 let ensured: Promise<void> | null = null;
 /** Create the table (and the images column) on first use; safe to repeat. */
 export function ensureSolutionTables(): Promise<void> {

@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 
 type Opt = { slug: string; name: string };
-type Img = { key: string; id: string; caption: string; credit: string; alt: string };
+type Img = { key: string; id: string; preview: string; caption: string; credit: string; alt: string };
 type Row = { label: string; value: string; sourceUrl: string };
 type Out = { claim: string; figure: string; sourceUrl: string };
 type Src = { url: string; note: string };
@@ -56,7 +56,7 @@ export function SolutionForm({ themes, principles, states }: { themes: Opt[]; pr
         const r = await fetch("/api/solutions/upload", { method: "POST", body: fd });
         const j = await r.json();
         if (!r.ok) throw new Error(j.error || "Upload failed");
-        setImages((p) => [...p, { key: j.key, id: j.id, caption: "", credit: "", alt: "" }]);
+        setImages((p) => [...p, { key: j.key, id: j.id, preview: URL.createObjectURL(file), caption: "", credit: "", alt: "" }]);
       } catch (e) {
         setError((e as Error).message);
       }
@@ -252,7 +252,7 @@ export function SolutionForm({ themes, principles, states }: { themes: Opt[]; pr
           {images.map((im, i) => (
             <div key={im.id} className="grid gap-3 sm:grid-cols-[140px_1fr] items-start">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={`/api/solutions/image/${im.id}`} alt={im.alt || "Uploaded photo"} className="w-full sm:w-[140px] h-[100px] object-cover rounded-lg border border-line" />
+              <img src={im.preview} alt={im.alt || "Uploaded photo"} className="w-full sm:w-[140px] h-[100px] object-cover rounded-lg border border-line" />
               <div className="grid gap-2">
                 <input aria-label={`Photo ${i + 1} caption`} className={field} placeholder="Caption" value={im.caption} maxLength={200}
                   onChange={(e) => setImages((p) => p.map((x, j) => j === i ? { ...x, caption: e.target.value } : x))} />

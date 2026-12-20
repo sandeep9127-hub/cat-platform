@@ -5,7 +5,7 @@ import { auth } from "@/auth";
 import { writeAudit } from "@/lib/audit";
 import {
   getSolutionSubmission, listSolutionSubmissions, publishSolutionSubmission, rejectSolutionSubmission,
-  setVerification, type SubmissionRow,
+  setVerification, isWeak, type SubmissionRow,
 } from "@/lib/solutions/submissions";
 import { STATE_OPTIONS } from "@/lib/solutions/states";
 import { categoryName } from "@/lib/data/categories";
@@ -28,8 +28,7 @@ async function approve(formData: FormData) {
   const a = await actor();
   const v = sub.verification;
   // A weak or contradicted check needs the reviewer's explicit "approve anyway" tick.
-  const weak = !v || v.confidence < 0.7 || v.claims.some((c) => c.status === "contradicted");
-  if (weak && formData.get("anyway") !== "on") redirect(`/admin/solutions?id=${id}&error=confirm`);
+  if (isWeak(v) && formData.get("anyway") !== "on") redirect(`/admin/solutions?id=${id}&error=confirm`);
   const { slug } = await publishSolutionSubmission(sub, a.email);
   await writeAudit({ actorUserId: a.id, actorEmail: a.email, action: "solution.approved", entityType: "solution_submission", entityId: id, meta: { slug, confidence: v?.confidence ?? null } });
   revalidatePath("/admin/solutions");
@@ -176,7 +175,7 @@ export default async function SolutionsAdminPage({ searchParams }: { searchParam
               <div className="mt-8 grid gap-4 sm:grid-cols-2">
                 <form action={approve} className="rounded-xl border border-line p-4 grid gap-3 content-start">
                   <input type="hidden" name="id" value={sel.id} />
-                  {(!v || v.confidence < 0.7 || v.claims.some((c) => c.status === "contradicted")) && (
+                  {isWeak(v ?? null) && (
                     <label className="flex items-start gap-2 text-[13.5px]"><input type="checkbox" name="anyway" className="mt-1" /> The check found problems or has not finished. Approve anyway.</label>
                   )}
                   <button className="rounded-lg bg-teal px-4 py-2.5 text-white text-[14.5px] font-medium">Approve and publish</button>

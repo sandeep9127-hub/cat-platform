@@ -5,6 +5,9 @@ import { STATE_OPTIONS } from "@/lib/solutions/states";
 import type { ClaimCheck, Contributor, SolutionPayload, Verification } from "@/lib/solutions/submissions";
 
 const MAX_BYTES = 400_000;
+
+/** Page text and contributor words go into a prompt as data: remove anything that could close our wrapper or pose as an instruction block. */
+const defang = (t: string) => t.replace(/<\/?\s*(source|system|assistant|user|claims?|evidence)[^>]*>/gi, " ").replace(/\u0000/g, "");
 const MAX_CHARS = 24_000;
 
 /** Fetch a contributor link as plain text. Never follows a redirect to a private address. */
@@ -24,7 +27,23 @@ async function fetchText(url: string): Promise<{ ok: boolean; text: string; note
       if (!res.ok) return { ok: false, text: "", note: `HTTP ${res.status}` };
       const type = res.headers.get("content-type") ?? "";
       if (!/text\/|html|xml/i.test(type)) return { ok: false, text: "", note: `not a web page (${type.split(";")[0] || "unknown"})` };
-      const buf = new Uint8Array(await res.arrayBuffer()).slice(0, MAX_BYTES);
+      const declared = Number(res.headers.get("content-length") ?? 0);
+      if (declared > MAX_BYTES * 25) return { ok: false, text: "", note: "page too large" };
+      // Read only as much as we need and stop: never hold a huge body in memory.
+      const reader = res.body?.getReader();
+      if (!reader) return { ok: false, text: "", note: "empty response" };
+      const parts: Uint8Array[] = [];
+      let got = 0;
+      while (got < MAX_BYTES) {
+        const { done, value } = await reader.read();
+        if (done || !value) break;
+        parts.push(value);
+        got += value.length;
+      }
+      await reader.cancel().catch(() => {});
+      const buf = new Uint8Array(Math.min(got, MAX_BYTES));
+      let at = 0;
+      for (const part of parts) { const room = buf.length - at; if (room <= 0) break; buf.set(part.subarray(0, room), at); at += Math.min(part.length, room); }
       const html = new TextDecoder().decode(buf);
       const text = html
         .replace(/<(script|style|noscript)[\s\S]*?<\/\1>/gi, " ")
@@ -114,10 +133,10 @@ export async function verifySubmission(p: SolutionPayload, c: Contributor): Prom
   const sourcesUsed = fetched.map((f) => ({ url: f.url, ok: f.ok, note: f.note }));
   const search = good.length === 0;
 
-  const list = claims.map((x, i) => `${i + 1}. ${x.text}`).join("\n");
+  const list = claims.map((x, i) => `${i + 1}. ${defang(x.text)}`).join("\n");
   const evidence = search
-    ? `No usable source was supplied. Search the web for evidence (prefer government portals, the implementing organisation, funders, evaluations). The programme: "${p.title}", led by ${p.leadOrganisation}.`
-    : good.map((g, i) => `<source n="${i + 1}" url="${g.url}">\n${g.text}\n</source>`).join("\n\n");
+    ? `No usable source was supplied. Search the web for evidence (prefer government portals, the implementing organisation, funders, evaluations). The programme: "${defang(p.title)}", led by ${defang(p.leadOrganisation)}.`
+    : good.map((g, i) => `<source n="${i + 1}" url="${g.url}">\n${defang(g.text)}\n</source>`).join("\n\n");
 
   let parsed: { summary: string; claims: { index: number; status: ClaimCheck["status"]; source: string | null; quote: string | null }[] } | null = null;
   try {
@@ -158,9 +177,12 @@ export async function verifySubmission(p: SolutionPayload, c: Contributor): Prom
         return false;
       }
     });
-  const confidence = scoreClaims(
+  // Proof hosted only on the contributor's own domain is not independent: never enough for the top band.
+  const independent = good.some((f) => { try { return !domain || generic || !new URL(f.url).hostname.endsWith(domain); } catch { return false; } });
+  const rawConfidence = scoreClaims(
     claims.map((cl, i) => ({ weight: cl.weight, status: checks[i].status })),
     { search, emailMatchesSource },
   );
+  const confidence = !search && !independent ? Math.min(rawConfidence, 0.85) : rawConfidence;
   return { confidence, mode: search ? "search" : "proof", claims: checks, sourcesUsed, summary: String(parsed.summary ?? "").slice(0, 400), at };
 }
