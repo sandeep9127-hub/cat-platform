@@ -85,6 +85,7 @@ export function Footer() {
           <span aria-hidden className="text-line">·</span>
           <Link href="/privacy" className="hover:text-teal transition-colors py-2">Privacy</Link>
           <Link href="/terms" className="hover:text-teal transition-colors py-2">Terms</Link>
+          <Link href="/admin" className="hover:text-teal transition-colors py-2">Admin</Link>
         </p>
       </div>
 
