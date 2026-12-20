@@ -8,7 +8,7 @@ import { useState } from "react";
  * a working state and a banner so nobody wonders whether anything happened, and it
  * blocks a second click that would start a duplicate run.
  */
-export function GenerateButton({ children, className }: { children: React.ReactNode; className: string }) {
+export function GenerateButton({ children, className, busyLabel = "Generating…", message = "Generating the fact sheet. This takes up to a minute. Please keep this page open." }: { children: React.ReactNode; className: string; busyLabel?: string; message?: string }) {
   const [busy, setBusy] = useState(false);
   return (
     <>
@@ -25,14 +25,14 @@ export function GenerateButton({ children, className }: { children: React.ReactN
         {busy ? (
           <span className="inline-flex items-center gap-2">
             <span className="inline-block w-3 h-3 rounded-full border-2 border-current border-t-transparent animate-spin" />
-            Generating…
+            {busyLabel}
           </span>
         ) : children}
       </button>
       {busy && (
         <div role="status" aria-live="polite" className="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 rounded-card bg-deep-teal text-paper px-5 py-3 text-[13.5px] shadow-xl flex items-center gap-3">
           <span className="inline-block w-4 h-4 rounded-full border-2 border-paper border-t-transparent animate-spin" />
-          Generating the fact sheet. This takes up to a minute. Please keep this page open.
+          {message}
         </div>
       )}
     </>

@@ -53,6 +53,8 @@ export const GROUPS: Group[] = [
     items: [
       { href: "/admin/team", label: "Team", adminOnly: true },
       { href: "/admin/audit", label: "Audit log" },
+      { href: "/admin/analytics", label: "Analytics" },
+      { href: "/admin/agent", label: "Agent mode", adminOnly: true },
       { href: "/admin/account", label: "Account" },
     ],
   },
