@@ -175,8 +175,10 @@ export async function getOverviewCounts() {
     .where(eq(schema.entries.editorialStatus, "published"));
 
   const [orgs] = await db
+    // The Organisations Atlas directory, so the home page and the Atlas agree.
     .select({ value: sql<number>`count(*)`.mapWith(Number) })
-    .from(schema.organisations);
+    .from(sql`"cat".directory_orgs`)
+    .where(sql`is_published`);
 
   const [resources] = await db
     .select({ value: sql<number>`count(*)`.mapWith(Number) })

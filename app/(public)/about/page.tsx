@@ -1,12 +1,23 @@
 import Link from "next/link";
-import { ThreeLevers } from "@/components/ui/ThreeLevers";
+import { ThreeDomains } from "@/components/ui/ThreeDomains";
 import { Reveal } from "@/components/ui/Reveal";
 
 export const metadata = {
   title: "About",
   description:
-    "What the Transformation Hub is, how CAT works through landscapes and levers, and the editorial bar this Platform holds itself to.",
+    "What the Transformation Hub is, how CAT works through landscapes and pathways, and the editorial bar this Platform holds itself to.",
 };
+
+const PATHWAYS = [
+  { name: "Landscape-based transformation", body: "Integrated planning for whole landscapes, led by communities and supported by experts." },
+  { name: "Household nutrition", body: "Diverse, locally adapted food that households grow for themselves." },
+  { name: "Markets", body: "Stronger links between producers and buyers, with fair value and consumer trust." },
+  { name: "Policy", body: "Landscape evidence linked to policy dialogue and public programmes." },
+  { name: "Finance", body: "Public, philanthropic, private and community capital matched to long transitions." },
+  { name: "Technology", body: "Proven tools that cut labour or improve returns, and that communities can afford." },
+  { name: "Communications", body: "Wider public understanding of agroecology, built on evidence from the landscapes." },
+  { name: "Research", body: "Research rooted in implementation that informs practice, policy and investment." },
+];
 
 export default function AboutPage() {
   return (
@@ -54,16 +65,16 @@ export default function AboutPage() {
       <Reveal as="section" className="mt-20 grid grid-cols-1 lg:grid-cols-[1fr_280px] gap-10 lg:gap-12" delay={80}>
         <div className="max-w-reading">
           <Block label="What CAT does">
-            CAT (Consortium for Agroecological Transformations) supports India&apos;s 40 million
-            farming households in transitioning towards agroecological practices that enable a sustainable
-            and equitable food system. It unites diverse stakeholders for collaborative action
+            CAT (Consortium for Agroecological Transformations) supports 40 million farming
+            households across India in transitioning towards agroecological practices over 2026–36, for a
+            sustainable and equitable food system. It unites diverse stakeholders for collaborative action
             on interlinked challenges: climate change, nutritional insecurity, farmer debt,
             biodiversity loss, and natural-resource degradation.
           </Block>
 
           <Block label="The landscape approach">
-            CAT works at the scale of landscapes. Each landscape is broadly a block-level
-            administrative unit, selected for ecological, social, and institutional reasons.
+            CAT works at the scale of landscapes. Each landscape is an administrative block, or a part
+            of one made up of several Gram Panchayats, selected for ecological, social, and institutional reasons.
             Coordinated services, institutions, and finance work together over a sustained
             period of at least seven years. CAT is currently developing investment and
             implementation plans across{" "}
@@ -177,12 +188,12 @@ export default function AboutPage() {
         </Reveal>
       </section>
 
-      {/* Three Levers */}
+      {/* Three domains and eight pathways, as on agroecologyindia.org/our-approach */}
       <Reveal as="section" className="mt-24" delay={120}>
         <div className="flex items-baseline gap-4 sm:gap-7 mb-7 flex-wrap">
           <h2 className="font-sans font-semibold text-[26px] sm:text-[30px] lg:text-[34px] tracking-[-0.02em] text-ink">
             Three{" "}
-            <span className="text-teal">levers</span> for change
+            <span className="text-teal">domains</span> of change
           </h2>
           <span className="flex-1 h-px bg-line mt-[14px] sm:mt-[18px] hidden sm:block" />
           <span className="font-mono text-[11px] sm:text-[11px] uppercase tracking-mono-wide text-muted">
@@ -190,10 +201,22 @@ export default function AboutPage() {
           </span>
         </div>
         <p className="text-[17px] text-ink-soft leading-[1.55] tracking-[-0.01em] max-w-[58ch] mb-7">
-          CAT enables agroecological transformation by aligning three levers, policy, markets,
-          and finance, to support community-led adoption and long-term transitions.
+          CAT works across society, markets and policy together, because progress in one is
+          strengthened by change in the others.
         </p>
-        <ThreeLevers />
+        <ThreeDomains />
+        <h3 className="font-sans font-semibold text-[20px] sm:text-[22px] tracking-[-0.015em] text-ink mt-12">
+          Eight pathways
+        </h3>
+        <ol className="list-none p-0 mt-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-6">
+          {PATHWAYS.map((p, i) => (
+            <li key={p.name} className="border-t border-line pt-4">
+              <span className="font-mono text-[11px] text-muted tabular-nums">{String(i + 1).padStart(2, "0")}</span>
+              <span className="block font-sans text-[16px] font-medium text-ink leading-snug mt-1">{p.name}</span>
+              <span className="block text-[14px] text-ink-soft leading-[1.55] mt-1.5">{p.body}</span>
+            </li>
+          ))}
+        </ol>
       </Reveal>
 
       {/* Vision */}

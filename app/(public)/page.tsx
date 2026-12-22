@@ -161,7 +161,7 @@ export default async function LandingPage() {
                 { n: combinedTotal, label: "Solutions" },
                 { n: combinedStateCount, label: "States" },
                 { n: 11, label: "Landscapes" },
-                { n: counts.organisations, label: "Organisations" },
+                { n: counts.organisations, label: "Organisations mapped" },
               ].map((s) => (
                 <div key={s.label}>
                   <dt className="font-sans text-[23px] sm:text-[26px] font-semibold text-ink tabular-nums tracking-[-0.025em] leading-none">

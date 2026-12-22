@@ -1,13 +1,13 @@
 import { palette } from "@/lib/design/palette";
-import { Scale, ShoppingCart, Wallet, type LucideIcon } from "lucide-react";
+import { Scale, ShoppingCart, Users, type LucideIcon } from "lucide-react";
 
 /**
- * The three CAT levers: Policy, Markets, Finance. Used on /about and landscape
- * detail pages to surface the strategic frame.
+ * CAT's three domains of change: Society, Markets, Policy, as described on
+ * agroecologyindia.org. Used on /about.
  * Floating tile treatment with brand-rotated accents.
  */
-export function ThreeLevers() {
-  const levers: Array<{
+export function ThreeDomains() {
+  const domains: Array<{
     name: string;
     Icon: LucideIcon;
     bar: string;
@@ -18,15 +18,15 @@ export function ThreeLevers() {
     body: string;
   }> = [
     {
-      name: "Policy",
-      Icon: Scale,
-      bar: "#334B4A",
-      soft: "rgba(51,75,74,0.07)",
-      glow: "rgba(51,75,74,0.18)",
-      chipBg: "rgba(51,75,74,0.10)",
-      chipFg: "#334B4A",
+      name: "Society",
+      Icon: Users,
+      bar: palette.ochre,
+      soft: "rgba(248,202,124,0.16)",
+      glow: "rgba(248,202,124,0.30)",
+      chipBg: "rgba(248,202,124,0.22)",
+      chipFg: palette.amberDeep,
       body:
-        "Schemes that work for smallholders. Regulation that opens space for agroecology. Institutions that hold the system together over many years.",
+        "Change that starts in the community, led by farming households working with grounded partner organisations.",
     },
     {
       name: "Markets",
@@ -40,21 +40,21 @@ export function ThreeLevers() {
         "Procurement at fair prices. Processing and aggregation that earn the producer a margin. Traceability protocols that survive contact with the broker chain. Consumer demand that creates a strong pull for agroecological produce.",
     },
     {
-      name: "Finance",
-      Icon: Wallet,
-      bar: palette.ochre,
-      soft: "rgba(248,202,124,0.16)",
-      glow: "rgba(248,202,124,0.30)",
-      chipBg: "rgba(248,202,124,0.22)",
-      chipFg: palette.amberDeep,
+      name: "Policy",
+      Icon: Scale,
+      bar: "#334B4A",
+      soft: "rgba(51,75,74,0.07)",
+      glow: "rgba(51,75,74,0.18)",
+      chipBg: "rgba(51,75,74,0.10)",
+      chipFg: "#334B4A",
       body:
-        "Patient capital. Blended financing for landscape-scale work. Working-capital instruments built around farmer-collective realities.",
+        "Schemes that work for smallholders. Regulation that opens space for agroecology. Institutions that hold the system together over many years.",
     },
   ];
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
-      {levers.map((l, i) => {
+      {domains.map((l, i) => {
         const Icon = l.Icon;
         return (
           <article
@@ -86,7 +86,7 @@ export function ThreeLevers() {
               </span>
               <div className="flex-1 min-w-0">
                 <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-muted tabular-nums">
-                  {String(i + 1).padStart(2, "0")} · The lever
+                  {String(i + 1).padStart(2, "0")} · The domain
                 </span>
                 <h3
                   className="font-sans text-[24px] font-medium tracking-[-0.015em] leading-tight"

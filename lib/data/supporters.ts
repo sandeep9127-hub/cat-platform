@@ -89,6 +89,12 @@ export const SUPPORTERS: Supporter[] = [
     category: "Foundation",
   },
   {
+    slug: "energiva-ventures",
+    name: "Energiva Ventures",
+    monogram: "EV",
+    tint: "#0B7A53",
+  },
+  {
     slug: "rainmatter",
     name: "Rainmatter Foundation",
     short: "Rainmatter",
@@ -135,5 +141,11 @@ export const SUPPORTERS: Supporter[] = [
     monogram: "CW",
     tint: palette.leaf,
     category: "Foundation",
+  },
+  {
+    slug: "sustain-plus",
+    name: "Sustain Plus",
+    monogram: "S+",
+    tint: "#F7941D",
   },
 ];

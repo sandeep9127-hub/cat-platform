@@ -1,19 +1,20 @@
 /**
  * Anchor partner per CAT landscape — the lead organisation on the ground.
  * Logos live in /public/images/anchors. Mapping confirmed with the team
- * (Jun 11, 2026). `name` is the full org name where known; for GSS only the
- * abbreviation is used.
+ * (Jun 11, 2026). `name` is the full org name, as spelled in the December 2026
+ * plans and on agroecologyindia.org. Pangi has no confirmed anchor (22 Dec 2026), so it has
+ * no entry; every component that reads this leaves the anchor out when missing.
  */
 export type Anchor = { name: string; short: string; logo: string };
 
 export const ANCHORS: Record<string, Anchor> = {
   ahwa: {
-    name: "Aga Khan Rural Support Programme",
-    short: "AKRSP",
+    name: "Aga Khan Rural Support Programme (India)",
+    short: "AKRSP (India)",
     logo: "/images/anchors/akrsp.webp",
   },
   "khatarshnong-laitkroh": {
-    name: "North East Slow Food & Agrobiodiversity Society",
+    name: "North East Society for Agroecology Support",
     short: "NESFAS",
     logo: "/images/anchors/nesfas.webp",
   },
@@ -23,7 +24,7 @@ export const ANCHORS: Record<string, Anchor> = {
     logo: "/images/anchors/drcsc.webp",
   },
   patratu: {
-    name: "GSS",
+    name: "Gramin Seva Sangh",
     short: "GSS",
     logo: "/images/anchors/gss.webp",
   },
@@ -53,13 +54,8 @@ export const ANCHORS: Record<string, Anchor> = {
     logo: "/images/anchors/srijan.webp",
   },
   dantewada: {
-    name: "Nirmaan Organisation",
+    name: "Nirmaan Organization",
     short: "Nirmaan",
     logo: "/images/anchors/nirmaan.webp",
-  },
-  pangi: {
-    name: "Revitalising Rainfed Agriculture Network",
-    short: "RRAN",
-    logo: "/images/anchors/rran.webp",
   },
 };

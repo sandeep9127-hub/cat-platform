@@ -39,7 +39,7 @@ export function AnchorPartners() {
           The lead organisations anchoring each CAT landscape on the ground
         </h2>
         <p className="font-sans italic text-[15px] text-ink-soft mt-4 max-w-[52ch] mx-auto leading-[1.6] font-light">
-          One anchor partner per landscape. Tap a logo to open that landscape.
+          Tap a logo to open that landscape.
         </p>
       </div>
 

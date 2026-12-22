@@ -4,7 +4,6 @@ import { palette } from "@/lib/design/palette";
 import Image from "next/image";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { Download } from "lucide-react";
 import { geoPath } from "d3-geo";
 import { gsap } from "gsap";
 import { makeIndiaProjection, PROJECTION_VIEWBOX as VB } from "@/components/map/projection";
@@ -416,14 +415,6 @@ export function LandscapeScrollytelling({ pins }: { pins: Pin[] }) {
               food systems work for people and the land. Explore any landscape in depth, or
               meet the partners delivering them on the ground.
             </p>
-            <a
-              href="/publications/cat-landscape-factsheets.pdf"
-              download
-              className="group mt-7 inline-flex w-fit items-center gap-2 rounded-full bg-deep-teal text-paper px-6 py-3 text-[14px] font-medium hover:bg-teal active:scale-[0.97] transition-[transform,background-color] duration-200 ease-out-expo"
-            >
-              <Download size={16} strokeWidth={1.9} className="transition-transform duration-200 ease-out-expo group-hover:translate-y-0.5" />
-              Download the factsheets
-            </a>
           </div>
         </div>
       </div>

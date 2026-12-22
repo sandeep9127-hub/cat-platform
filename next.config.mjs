@@ -31,6 +31,8 @@ const nextConfig = {
   // (invites, guest travel links, bookmarks) are sent on to the same page there.
   async redirects() {
     return [
+      // The May 2026 factsheet booklet had outdated landscape figures; old links go to the landscape pages.
+      { source: "/publications/cat-landscape-factsheets.pdf", destination: "/landscapes", permanent: false },
       { source: "/hr", destination: "https://cat-teamflow.vercel.app/", permanent: false },
       { source: "/hr/:path*", destination: "https://cat-teamflow.vercel.app/:path*", permanent: false },
     ];
