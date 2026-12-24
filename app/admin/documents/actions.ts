@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { refreshPublic } from "@/lib/cache/public";
 import { auth } from "@/auth";
 import { writeAudit } from "@/lib/audit";
 import { confirmUpload, processUploadJob, startUpload, validateUploadMeta } from "@/lib/ingest/uploads";
@@ -32,6 +33,7 @@ export async function finishUploadAction(jobId: string): Promise<{ ok?: string; 
   const c = await confirmUpload(jobId);
   if (c.error) return c;
   const r = await processUploadJob(jobId);
+  refreshPublic("library");
   await writeAudit({ actorUserId: user.id ?? null, actorEmail: user.email ?? null, action: r.ok ? "document.published" : "document.upload_failed", entityType: "job", entityId: jobId, meta: r });
   revalidatePath("/admin/documents");
   return r;

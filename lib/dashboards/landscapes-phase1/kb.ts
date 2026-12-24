@@ -16,8 +16,9 @@ import { SHEET_TO_SLUG, type LineRow } from "./sheet";
 type Line = { r: LineRow; reach: { h: number; ha: number; a: number } | null };
 
 async function linesFor(slug: string): Promise<Line[] | null> {
-  // The cached reader needs the Next.js server; scripts read the database directly.
-  const snap = await getPublishedSnapshot().catch(() => loadPublished().catch(() => null));
+  // The cached reader needs the Next.js server; scripts read the database directly. A database error is passed on:
+  // treating it as "no snapshot" would put the older figures on a page that is then saved.
+  const snap = await getPublishedSnapshot().catch(() => loadPublished());
   if (!snap) return null;
   const mine = snap.data.lines.rows.filter((r) => SHEET_TO_SLUG[String(r.Landscape)] === slug);
   if (!mine.length) return null;

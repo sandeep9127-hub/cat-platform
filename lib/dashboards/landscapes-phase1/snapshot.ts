@@ -1,4 +1,5 @@
-import { revalidatePath, revalidateTag, unstable_cache } from "next/cache";
+import { revalidateTag, unstable_cache } from "next/cache";
+import { refreshPublic } from "@/lib/cache/public";
 import { sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { embedDocuments, EMBED_MODEL, toVectorLiteral } from "@/lib/ai/embed";
@@ -47,7 +48,7 @@ export async function loadPublished(): Promise<Snapshot | null> {
 }
 
 /** The live (published) snapshot. Cached until a publish or restore. */
-export const getPublishedSnapshot = unstable_cache(loadPublished, ["phase1-published-v2"], { tags: [PHASE1_TAG], revalidate: 3600 });
+export const getPublishedSnapshot = unstable_cache(loadPublished, ["phase1-published-v2"], { tags: [PHASE1_TAG], revalidate: 604800 });
 
 export async function getSnapshot(id: string): Promise<Snapshot | null> {
   if (!UUID.test(id)) return null;
@@ -253,10 +254,8 @@ export async function publishSnapshot(id: string, actor: Actor, action: "publish
 export function refreshPages() {
   try {
     revalidateTag(PHASE1_TAG);
-    revalidatePath("/landscape/[slug]", "page");
-    revalidatePath("/landscape/[slug]/budget", "page");
-    revalidatePath("/landscape/[slug]/insights", "page");
+    refreshPublic("landscapes", "library");
   } catch {
-    /* scripts: the cache expires on its own within the hour */
+    /* scripts: they call refreshLiveSite() */
   }
 }

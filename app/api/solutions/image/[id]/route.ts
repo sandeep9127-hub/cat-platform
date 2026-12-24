@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from "next/server";
-import { sql } from "drizzle-orm";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -14,11 +13,9 @@ export async function GET(_req: NextRequest, ctx: { params: Promise<{ id: string
   if (!/^[a-f0-9-]{36}$/.test(id)) return new NextResponse("Not found", { status: 404 });
   const key = `solutions/uploads/${id}.webp`;
   try {
-    const { db } = await import("@/lib/db");
-    const hit = (await db.execute(sql`
-      SELECT 1 FROM "cat".solution_factsheets
-      WHERE status = 'published' AND images @> ${JSON.stringify([{ key }])}::jsonb LIMIT 1`).catch(() => ({ rows: [] }))) as unknown as { rows: unknown[] };
-    let published = hit.rows.length > 0;
+    const { listPublishedFactSheets } = await import("@/lib/factsheet/generate");
+    const sheets = await listPublishedFactSheets().catch(() => []);
+    const published = sheets.some((s) => Array.isArray(s.images) && s.images.some((i) => i.key === key));
     if (!published) {
       const { auth } = await import("@/auth");
       const role = ((await auth())?.user as { role?: string } | undefined)?.role;

@@ -9,9 +9,14 @@ const category = (slug: string | undefined) =>
   slug && Object.prototype.hasOwnProperty.call(CATEGORY_BY_SLUG, slug) ? CATEGORY_BY_SLUG[slug] : undefined;
 import { solutionHeroWeb, glanceIconWeb, type GlanceKey } from "@/lib/design/solution-art";
 
-// Cached for a minute and rebuilt in the background. If the database is slow or down, the last good page keeps being served.
+// Saved for up to a week and rebuilt when content is published (lib/cache/public.ts). If the database is down, the last good page keeps being served.
 export const dynamic = "force-static";
-export const revalidate = 60;
+export const revalidate = 604800;
+
+// None built in advance; each is saved on its first visit.
+export function generateStaticParams() {
+  return [];
+}
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;

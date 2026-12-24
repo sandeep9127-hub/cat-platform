@@ -1,3 +1,4 @@
+import { refreshPublic } from "@/lib/cache/public";
 import { sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { CATEGORY_SLUGS } from "@/lib/data/categories";
@@ -261,6 +262,7 @@ export async function publishSolutionSubmission(sub: SubmissionRow, by: string):
       true, 'published', 'contributed', ${JSON.stringify(p.images)}::jsonb, now())`);
   await db.execute(sql`UPDATE "cat".solution_submissions
     SET status='approved', decided_at=now(), decided_by=${by}, fact_sheet_slug=${slug} WHERE id=${sub.id}::uuid`);
+  refreshPublic("solutions");
   try {
     const { embedFactSheetIntoRag } = await import("@/lib/factsheet/rag");
     await embedFactSheetIntoRag(sheet);

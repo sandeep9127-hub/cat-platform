@@ -32,8 +32,6 @@ async function approve(formData: FormData) {
   const { slug } = await publishSolutionSubmission(sub, a.email);
   await writeAudit({ actorUserId: a.id, actorEmail: a.email, action: "solution.approved", entityType: "solution_submission", entityId: id, meta: { slug, confidence: v?.confidence ?? null } });
   revalidatePath("/admin/solutions");
-  revalidatePath(`/factsheet/${slug}`);
-  revalidatePath("/map");
   redirect("/admin/solutions?ok=approved");
 }
 

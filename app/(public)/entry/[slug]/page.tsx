@@ -4,9 +4,14 @@ import { getEntryBySlug } from "@/lib/db/queries";
 import { EndorsementBadge } from "@/components/ui/EndorsementBadge";
 import { ThemeChip } from "@/components/ui/ThemeChip";
 
-export const dynamic = "force-dynamic";
+// Saved for up to a week and rebuilt when content is published (lib/cache/public.ts). If the database is down, the last good page keeps being served.
+export const dynamic = "force-static";
+export const revalidate = 604800;
 
-export const revalidate = 60;
+// None built in advance; each is saved on its first visit.
+export function generateStaticParams() {
+  return [];
+}
 
 type Props = { params: Promise<{ slug: string }> };
 

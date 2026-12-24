@@ -129,11 +129,11 @@ export async function fetchSheetLive(): Promise<SheetData> {
  * The published snapshot, as the dashboard and the public pages see it. Cached
  * until a publish or restore calls revalidateTag(PHASE1_TAG).
  */
-export async function getPhase1Data(): Promise<{ ok: true; data: SheetData } | { ok: false; error: string }> {
+export async function getPhase1Data(): Promise<{ ok: true; data: SheetData } | { ok: false; unpublished?: true; error: string }> {
   try {
     const { getPublishedSnapshot, loadPublished } = await import("./snapshot");
     const snap = await getPublishedSnapshot().catch(() => loadPublished());
-    if (!snap) return { ok: false, error: "No Phase 1 data has been published yet. An admin can load it with “Update from sheet”." };
+    if (!snap) return { ok: false, unpublished: true, error: "No Phase 1 data has been published yet. An admin can load it with “Update from sheet”." };
     return { ok: true, data: snap.data };
   } catch (e) {
     console.error("[dashboard landscapes-phase-1] snapshot load failed:", (e as Error).message);
@@ -152,7 +152,7 @@ export type LandscapeSummary = {
 };
 
 /** The public summary for one Hub landscape, or null when the sheet doesn't cover it (e.g. Pangi). */
-export async function getLandscapeSummary(slug: string): Promise<{ ok: true; data: LandscapeSummary | null } | { ok: false; error: string }> {
+export async function getLandscapeSummary(slug: string): Promise<{ ok: true; data: LandscapeSummary | null } | { ok: false; unpublished?: true; error: string }> {
   const sheetName = Object.hasOwn(SLUG_TO_SHEET, slug) ? SLUG_TO_SHEET[slug] : null;
   if (!sheetName) return { ok: true, data: null };
   const res = await getPhase1Data();

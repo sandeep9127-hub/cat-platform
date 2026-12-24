@@ -1,3 +1,4 @@
+import { refreshPublic } from "@/lib/cache/public";
 import { NextResponse } from "next/server";
 import { del } from "@vercel/blob";
 import { auth } from "@/auth";
@@ -84,6 +85,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
     }
 
     const result = await ingestLandscapeReport({ slug, title, buffer, fileName, year });
+    refreshPublic("landscapes", "library");
 
     await writeAudit({
       ...actor,

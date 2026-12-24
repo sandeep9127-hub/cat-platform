@@ -72,7 +72,7 @@ export type BudgetLine = {
 
 export async function listBudgetLines(slug: string): Promise<BudgetLine[]> {
   // The published Phase 1 snapshot is the source of budget figures; the older table only when none covers this landscape.
-  const fromSnapshot = await import("@/lib/dashboards/landscapes-phase1/kb").then((m) => m.snapshotBudgetLines(slug)).catch(() => null);
+  const fromSnapshot = await import("@/lib/dashboards/landscapes-phase1/kb").then((m) => m.snapshotBudgetLines(slug));
   if (fromSnapshot) return fromSnapshot;
   return legacyListBudgetLines(slug);
 }
@@ -115,7 +115,7 @@ export type BudgetSummary = {
 
 export async function budgetSummary(slug: string): Promise<BudgetSummary> {
   // The published Phase 1 snapshot is the source of budget figures; the older table only when none covers this landscape.
-  const fromSnapshot = await import("@/lib/dashboards/landscapes-phase1/kb").then((m) => m.snapshotBudgetSummary(slug)).catch(() => null);
+  const fromSnapshot = await import("@/lib/dashboards/landscapes-phase1/kb").then((m) => m.snapshotBudgetSummary(slug));
   if (fromSnapshot) return fromSnapshot;
   return legacyBudgetSummary(slug);
 }
@@ -229,7 +229,7 @@ export type LandscapeInsights = {
 
 export async function landscapeInsights(slug: string): Promise<LandscapeInsights> {
   // The published Phase 1 snapshot is the source of budget figures; the older table only when none covers this landscape.
-  const fromSnapshot = await import("@/lib/dashboards/landscapes-phase1/kb").then((m) => m.snapshotInsights(slug)).catch(() => null);
+  const fromSnapshot = await import("@/lib/dashboards/landscapes-phase1/kb").then((m) => m.snapshotInsights(slug));
   if (fromSnapshot) return fromSnapshot;
   return legacyLandscapeInsights(slug);
 }

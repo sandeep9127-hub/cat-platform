@@ -1,3 +1,4 @@
+import { refreshPublic } from "@/lib/cache/public";
 import { sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { writeAudit } from "@/lib/audit";
@@ -149,6 +150,7 @@ export async function publishSubmission(sub: Sub, who: Who, extraMeta: Record<st
   }
 
   await db.execute(sql`UPDATE "cat".org_submissions SET status = 'approved' WHERE id = ${id}`);
+  refreshPublic("directory");
   await writeAudit({
     actorUserId: who.id, actorEmail: who.email,
     action: sub.target_org_id ? "submission.edit.approved" : "submission.new.approved",

@@ -51,6 +51,7 @@ const cr = (v: number | null | undefined) => (v == null ? "—" : `Rs ${(v / 1e7
   const id = await saveDraft(fresh, reach, { userId: null, email: "script:sync-phase1" });
   const r = await publishSnapshot(id, { userId: null, email: "script:sync-phase1" });
   console.log(`Published snapshot ${id}: ${r.passages} Ask passages rebuilt${r.skipped.length ? `; landscapes not on the Hub: ${r.skipped.join(", ")}` : ""}.`);
+  if (cat) await (await import("../lib/cache/refresh-live")).refreshLiveSite();
   process.exit(0);
 })().catch((e) => {
   console.error("Not updated:", (e as Error).message);

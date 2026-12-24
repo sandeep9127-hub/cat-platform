@@ -22,11 +22,8 @@ import { LandscapePriorities } from "@/components/landscape/LandscapePriorities"
 import { LandscapeFacts } from "@/components/landscape/LandscapeFacts";
 import { LANDSCAPE_FACTSHEETS } from "@/lib/data/landscape-factsheets";
 
-// ISR: cache the rendered page at the edge (revalidate every 5 min). These
-// pages read DB data only (no per-request searchParams/cookies/headers), so
-// static-with-revalidation is correct and avoids the slow per-request SSR that
-// gave ~5s TTFB. New publishes appear within the window.
-export const revalidate = 300;
+// Saved for up to a week and rebuilt when content is published (lib/cache/public.ts). If the database is down, the last good page keeps being served.
+export const revalidate = 604800;
 
 // Prerender all known landscapes at build (the slug set is a fixed Record) so
 // Vercel serves them as cached ISR pages, not per-request dynamic renders.
@@ -72,6 +69,8 @@ export default async function LandscapeDetailPage({ params }: Props) {
   const hasClimate = await landscapeHasClimate(slug);
   // Phase 1 figures from the All-Landscape Phase 1 sheet (same data as the investment dashboard).
   const phase1 = await getLandscapeSummary(slug);
+  // Fail rather than save a page without its figures; the last good page keeps being served.
+  if (!phase1.ok && !phase1.unpublished) throw new Error(phase1.error);
 
   // Programmes in the same state
   const stateEntries = state

@@ -1,8 +1,8 @@
 import { PrinciplesExplorer } from "@/components/principles/PrinciplesExplorer";
 import { solutionsByPrinciple } from "@/lib/factsheet/generate";
 
-export const dynamic = "force-dynamic";
-export const revalidate = 300;
+// Saved for up to a week and rebuilt when content is published (lib/cache/public.ts). If the database is down, the last good page keeps being served.
+export const revalidate = 604800;
 
 export const metadata = {
   title: "The 13 Principles of Agroecology",
@@ -11,6 +11,6 @@ export const metadata = {
 };
 
 export default async function PrinciplesPage() {
-  const solutions = await solutionsByPrinciple().catch(() => ({}));
+  const solutions = await solutionsByPrinciple();
   return <PrinciplesExplorer solutions={solutions} />;
 }

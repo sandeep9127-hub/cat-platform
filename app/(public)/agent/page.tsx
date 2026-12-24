@@ -2,10 +2,17 @@ import { AgentChat } from "@/components/agent/AgentChat";
 import { LANDSCAPES } from "@/lib/data/landscapes";
 import { getIngestedLandscapeSlugs } from "@/lib/db/landscape-kb";
 import { libraryStats, readyLandscapeSlugs } from "@/lib/ask/v2";
+import { cachedPublic } from "@/lib/cache/public";
 import { ASK_STARTERS } from "@/lib/ask/starters";
 import { exampleForToday } from "@/lib/ask/examples";
 
 export const dynamic = "force-dynamic";
+
+// Opening Ask reads saved copies (a day at most: the nightly Drive sync can add a report); only a question uses the database.
+const DAY = 86400;
+const savedReady = cachedPublic(readyLandscapeSlugs, "ask-ready-v1", "library", DAY);
+const savedIngested = cachedPublic(getIngestedLandscapeSlugs, "ask-ingested-v1", "library", DAY);
+const savedStats = cachedPublic(libraryStats, "ask-stats-v1", "library", DAY);
 
 export const metadata = {
   title: "Ask the Hub",
@@ -30,7 +37,7 @@ export default async function AgentPage({
   // up here automatically, no code change. (Sorted: ready first, then A–Z.)
   // Ask v2 reads the CAT library (cat.documents); the legacy path reads the old chunk table.
   const v2 = process.env.ASK_V2 === "on";
-  const ingested = new Set(await (v2 ? readyLandscapeSlugs() : getIngestedLandscapeSlugs()).catch(() => [] as string[]));
+  const ingested = new Set(await (v2 ? savedReady() : savedIngested()).catch(() => [] as string[]));
   const landscapes = Object.values(LANDSCAPES)
     .map((l) => ({ slug: l.slug, label: l.name, ready: ingested.has(l.slug) }))
     .sort((a, b) => Number(b.ready) - Number(a.ready) || a.label.localeCompare(b.label));
@@ -42,7 +49,7 @@ export default async function AgentPage({
   // ?q= from the header box, landscape pages and Search: sent once on arrival.
   const initialQuestion = typeof sp.q === "string" ? sp.q.trim().slice(0, 1000) : "";
 
-  const stats = v2 ? await libraryStats().catch(() => null) : null;
+  const stats = v2 ? await savedStats().catch(() => null) : null;
 
   return (
     <article className="pt-2 sm:pt-4 pb-6">

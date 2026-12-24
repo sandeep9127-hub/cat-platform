@@ -4,11 +4,8 @@ import { LandscapeTabs } from "@/components/landscape/LandscapeTabs";
 import { landscapeHasLip, landscapeInsights, landscapeHasClimate } from "@/lib/db/landscape-kb";
 import { LandscapeInsightsView } from "@/components/landscape/LandscapeInsightsView";
 
-// ISR: cache the rendered page at the edge (revalidate every 5 min). These
-// pages read DB data only (no per-request searchParams/cookies/headers), so
-// static-with-revalidation is correct and avoids the slow per-request SSR that
-// gave ~5s TTFB. New publishes appear within the window.
-export const revalidate = 300;
+// Saved for up to a week and rebuilt when content is published (lib/cache/public.ts). If the database is down, the last good page keeps being served.
+export const revalidate = 604800;
 
 // Prerender all known landscapes at build (the slug set is a fixed Record) so
 // Vercel serves them as cached ISR pages, not per-request dynamic renders.

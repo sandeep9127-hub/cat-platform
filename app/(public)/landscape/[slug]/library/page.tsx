@@ -6,7 +6,12 @@ import { listLandscapeDocuments, landscapeHasLip } from "@/lib/db/landscape-kb";
 import { FileText, Sheet, BookOpen, FileVideo, Database, File } from "lucide-react";
 import { SectionOpener } from "@/components/ui/SectionOpener";
 
-export const dynamic = "force-dynamic";
+// Saved for up to a week and rebuilt when content is published (lib/cache/public.ts). If the database is down, the last good page keeps being served.
+export const revalidate = 604800;
+
+export function generateStaticParams() {
+  return Object.keys(LANDSCAPES).map((slug) => ({ slug }));
+}
 
 const TYPE_LABELS: Record<string, string> = {
   lip: "Landscape Investment Plan",

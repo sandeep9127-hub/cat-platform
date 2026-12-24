@@ -1,3 +1,4 @@
+import { refreshPublic } from "@/lib/cache/public";
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/auth/guard";
 import { updateOrgWebsite } from "@/lib/db/directory";
@@ -24,6 +25,7 @@ export async function POST(req: NextRequest) {
 
   try {
     await updateOrgWebsite(id, website || null);
+    refreshPublic("directory");
     return NextResponse.json({ ok: true, website: website || null });
   } catch (e) {
     console.error("admin/organizations update failed:", e);

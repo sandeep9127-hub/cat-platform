@@ -1,3 +1,4 @@
+import { refreshPublic } from "@/lib/cache/public";
 import { sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { writeAudit } from "@/lib/audit";
@@ -147,6 +148,7 @@ export async function undoAgentAction(auditId: string, who: { id: string | null;
     });
     if (!gone) return "Cannot undo: that organisation is no longer there or is not a self-submitted one";
     await db.execute(sql`UPDATE "cat".org_submissions SET status = 'pending' WHERE id = ${row.entity_id}::uuid`);
+    refreshPublic("directory");
   } else {
     const slug = row.action === "agent.factsheet.published" ? row.entity_id : String(m.slug ?? "");
     if (slug) await db.execute(sql`UPDATE "cat".solution_factsheets SET status = 'flagged', updated_at = now() WHERE slug = ${slug} AND status = 'published'`);

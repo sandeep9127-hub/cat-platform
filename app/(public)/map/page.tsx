@@ -3,15 +3,13 @@ import { AtlasSection } from "@/components/entries/AtlasSection";
 import { MapFilterBar } from "@/components/entries/MapFilterBar";
 import { MapExplorer } from "@/components/entries/MapExplorer";
 import { IndiaMap } from "@/components/map/IndiaMap";
-import { listFactSheets } from "@/lib/factsheet/generate";
+import { listPublishedFactSheets } from "@/lib/factsheet/generate";
 import { factsheetToMapEntry, splitAtlasEntries } from "@/components/map/mapEntries";
 import { CATEGORIES, CATEGORY_BY_SLUG, categoryName } from "@/lib/data/categories";
 import { PRINCIPLES, getPrincipleBySlug } from "@/lib/data/principles";
 import { AnimatedNumber } from "@/components/ui/AnimatedNumber";
 
-export const dynamic = "force-dynamic";
-
-export const revalidate = 60;
+// Rendered per request (filters live in the URL) from the saved list of fact sheets, so visits don't wake the database.
 export const metadata = {
   title: "Solutions Atlas",
   description:
@@ -73,12 +71,11 @@ export default async function MapPage({
 }) {
   const sp = await searchParams;
 
-  const allFactsheets = await listFactSheets();
+  const publishedFactsheets = await listPublishedFactSheets();
   // Every published fact sheet is in the Atlas. Whether it gets a map point,
   // goes to the Nationwide strip, or is list-only is decided by the shared
   // placement rules (components/map/mapEntries.ts), not by lat/lon here; the
   // old lat/lon filter hid national and geo_points-only programmes.
-  const publishedFactsheets = allFactsheets.filter((f) => f.status === "published");
 
   // Live per-axis counts over the full published set (so chip counts stay
   // stable regardless of the active filter), then apply the active filters.

@@ -1,3 +1,4 @@
+import { refreshPublic } from "@/lib/cache/public";
 import { NextRequest, NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { auth } from "@/auth";
@@ -123,6 +124,7 @@ export async function POST(
       .set({ approvedForPublicationAt: new Date() })
       .where(eq(schema.draftEntries.id, id));
 
+    refreshPublic("entries");
     return NextResponse.json({ ok: true, action, entryId: entry.id, slug });
   }
 

@@ -3,12 +3,17 @@ import { MessageCircle } from "lucide-react";
 import { asc, eq } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { searchEntries, type SearchHit } from "@/lib/db/search";
+import { cachedPublic } from "@/lib/cache/public";
 import { EndorsementBadge } from "@/components/ui/EndorsementBadge";
 import { Reveal } from "@/components/ui/Reveal";
 
 // Results depend on the query string, so render per request (a revalidate
 // window alongside force-dynamic was contradictory and ignored).
 export const dynamic = "force-dynamic";
+
+// The themes and the unfiltered list are saved; only an actual search reads the database.
+const savedThemes = cachedPublic(() => db.select().from(schema.themes).orderBy(asc(schema.themes.displayOrder)), "search-themes-v1", "entries");
+const savedAllEntries = cachedPublic(() => searchEntries({}), "search-all-v1", "entries");
 export const metadata = {
   title: "Search",
   description: "Search the library across programmes, themes, states, and years.",
@@ -77,8 +82,10 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
   const yearTo = sp.to ? Number(sp.to) : undefined;
 
   const [hits, allThemes] = await Promise.all([
-    searchEntries({ q, themes, states, scales, endorsement, yearFrom, yearTo }),
-    db.select().from(schema.themes).orderBy(asc(schema.themes.displayOrder)),
+    q || themes.length || states.length || scales.length || endorsement || yearFrom || yearTo
+      ? searchEntries({ q, themes, states, scales, endorsement, yearFrom, yearTo })
+      : savedAllEntries(),
+    savedThemes(),
   ]);
 
   const totalLabel = q ? `${hits.length} matching "${q}"` : `${hits.length} programmes`;

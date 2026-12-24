@@ -2,9 +2,8 @@ import type { MetadataRoute } from "next";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 
-export const dynamic = "force-dynamic";
-
-export const revalidate = 3600;
+// Saved for up to a week and rebuilt when content is published (lib/cache/public.ts).
+export const revalidate = 604800;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = (process.env.AUTH_URL ?? "https://cat-platform.example.org").replace(/\/$/, "");

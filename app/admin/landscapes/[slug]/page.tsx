@@ -1,3 +1,4 @@
+import { refreshPublic } from "@/lib/cache/public";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { revalidatePath } from "next/cache";
@@ -16,6 +17,7 @@ async function removeDocument(formData: FormData) {
   if (!id) return;
   const session = await auth();
   await deleteLandscapeDocument(id);
+  refreshPublic("landscapes", "library");
   await writeAudit({
     actorUserId: (session?.user as { id?: string })?.id ?? null,
     actorEmail: session?.user?.email ?? null,

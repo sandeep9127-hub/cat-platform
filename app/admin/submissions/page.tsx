@@ -33,7 +33,6 @@ async function approve(formData: FormData) {
 
   await publishSubmission(sub, a);
   revalidatePath("/admin/submissions");
-  revalidatePath("/organizations");
   redirect("/admin/submissions?ok=approved");
 }
 

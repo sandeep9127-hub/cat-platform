@@ -1,5 +1,5 @@
 import { getOverviewCounts } from "@/lib/db/queries";
-import { listFactSheets, getCategoryCounts } from "@/lib/factsheet/generate";
+import { listPublishedFactSheets, getCategoryCounts } from "@/lib/factsheet/generate";
 import { CATEGORIES } from "@/lib/data/categories";
 import {
   Sparkles,
@@ -29,10 +29,10 @@ import { StaggerReveal } from "@/components/ui/StaggerReveal";
 import { Reveal } from "@/components/ui/Reveal";
 import Link from "next/link";
 
-// Cached for a minute and rebuilt in the background. If the database is slow or down, the last good page keeps being served.
+// Saved for up to a week and rebuilt when content is published (lib/cache/public.ts). If the database is down, the last good page keeps being served.
 export const dynamic = "force-static";
 
-export const revalidate = 60;
+export const revalidate = 604800;
 
 // Deterministic UTC date format ("14 May 2026") so server and client render the
 // same string regardless of timezone/ICU — toLocaleDateString drifts across the
@@ -74,8 +74,7 @@ export default async function LandingPage() {
   // capped at 5 by AtlasSection (cap prop below) with a "Read more" CTA
   // linking to /map; the map itself shows all pins.
   // The Atlas is the fact-sheet engine only (uniformity) — same as /map.
-  const allFactsheets = await listFactSheets();
-  const publishedSheets = allFactsheets.filter((f) => f.status === "published");
+  const publishedSheets = await listPublishedFactSheets();
   // Same placement rules as /map (components/map/mapEntries.ts): programmes
   // with a district/state point go on the map, national ones in the strip.
   const { mapped: mapEntries, nationwide: nationwideEntries } = splitAtlasEntries(publishedSheets);

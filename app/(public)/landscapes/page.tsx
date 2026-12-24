@@ -8,8 +8,8 @@ import { Reveal } from "@/components/ui/Reveal";
 import { AnchorPartners } from "@/components/landscape/AnchorPartners";
 import { LandscapeScrollytelling } from "@/components/landscape/LandscapeScrollytelling";
 
-// ISR: DB-only page, no per-request inputs — cache + revalidate (was force-dynamic).
-export const revalidate = 300;
+// Saved for up to a week and rebuilt when content is published (lib/cache/public.ts). If the database is down, the last good page keeps being served.
+export const revalidate = 604800;
 
 export const metadata = {
   title: "CAT Landscapes",

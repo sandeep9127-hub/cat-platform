@@ -13,8 +13,8 @@ import { LandscapeBudgetSummary } from "@/components/dashboards/landscapes-phase
  * those are in the full dashboard, shared on request. A landscape the sheet
  * doesn't cover (e.g. Pangi) keeps its "in preparation" note.
  */
-// ISR: the sheet itself is cached for 10 minutes; the page re-renders every 5.
-export const revalidate = 300;
+// Saved for up to a week and rebuilt when content is published (lib/cache/public.ts). If the database is down, the last good page keeps being served.
+export const revalidate = 604800;
 
 export function generateStaticParams() {
   return Object.keys(LANDSCAPES).map((slug) => ({ slug }));
@@ -32,6 +32,8 @@ export default async function BudgetPage({ params }: { params: Promise<{ slug: s
   const p = LANDSCAPES[slug];
 
   const [hasLip, hasClimate, summary] = await Promise.all([landscapeHasLip(slug), landscapeHasClimate(slug), getLandscapeSummary(slug)]);
+  // Fail rather than save a page without its figures; the last good page keeps being served.
+  if (!summary.ok && !summary.unpublished) throw new Error(summary.error);
 
   const header = (
     <header className="max-w-page mx-auto px-5 sm:px-7 lg:px-10 pt-10 sm:pt-14 lg:pt-16 pb-6">
@@ -47,7 +49,7 @@ export default async function BudgetPage({ params }: { params: Promise<{ slug: s
   );
 
   if (summary.ok && summary.data) {
-    const ins = await landscapeInsights(slug).catch(() => null);
+    const ins = await landscapeInsights(slug);
     const reach = ins ? { households: ins.totals.householdEngagements, hectares: ins.totals.hectares, animals: ins.totals.animals, lines: ins.totals.lineCount } : null;
     return (
       <>
