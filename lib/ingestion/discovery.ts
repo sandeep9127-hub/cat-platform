@@ -55,8 +55,8 @@ export async function runDiscovery(
     // What the Hub already has or is already waiting: named in the prompt, then checked again on the way in.
     const [sheets, waiting] = await Promise.all([liveSheets(), waitingCandidates()]);
     const known = [...sheets.map(sheetProgramme), ...waiting.map(candidateProgramme)];
-    // Reviewed sheets only; suggestions still waiting are caught by the check below.
-    const knownTitles = JSON.stringify([...new Set(sheets.map((s) => s.title.replace(/[\p{C}<>]+/gu, " ").slice(0, 160)))]);
+    // Published sheets only; flagged ones and waiting suggestions are caught by the check below.
+    const knownTitles = JSON.stringify([...new Set(sheets.filter((s) => s.status === "published").map((s) => s.title.replace(/[\p{C}<>]+/gu, " ").slice(0, 160)))]);
 
     const userPrompt = `Search for credible food-systems programmes in India that the platform has not yet documented this edition. Vary the theme focus across runs.
 

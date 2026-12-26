@@ -68,8 +68,8 @@ async function resolveDuplicates(form: FormData) {
   const who = await adminOnly();
   const scan = await lastScan();
   const what = String(form.get("do") || ""), dup = String(form.get("dup") || "");
-  const one = scan?.sheets.find((x) => x.dup === dup);
-  let msg = "That has already been dealt with.";
+  const one = scan?.sheets.find((x) => x.dup === dup && x.keep === String(form.get("keep") || "")); // exactly the pair that was on screen
+  let msg = "Nothing changed: that pair has been dealt with or the list was updated. Look again below.";
   if (what === "sure" && scan) {
     const merged = await applyMerges(scan.sheets.filter((x) => x.sure), who);
     const dismissed = await dismissRepeats(scan.candidates, who);
@@ -202,8 +202,8 @@ export default async function AgentPage({ searchParams }: { searchParams: Promis
                   <p className="m-0 mt-0.5 text-[12.5px] text-muted">{x.sure ? "Sure" : "Needs a person"}, {Math.round(x.confidence * 100)}%. {x.why}</p>
                 </div>
                 <div className="flex gap-3 shrink-0 items-start">
-                  <form action={resolveDuplicates}><input type="hidden" name="do" value="merge" /><input type="hidden" name="dup" value={x.dup} /><button className="text-[12.5px] text-deep-teal hover:underline">Merge</button></form>
-                  <form action={resolveDuplicates}><input type="hidden" name="do" value="apart" /><input type="hidden" name="dup" value={x.dup} /><button className="text-[12.5px] text-muted hover:underline">They are different</button></form>
+                  <form action={resolveDuplicates}><input type="hidden" name="do" value="merge" /><input type="hidden" name="dup" value={x.dup} /><input type="hidden" name="keep" value={x.keep} /><button className="text-[12.5px] text-deep-teal hover:underline">Merge</button></form>
+                  <form action={resolveDuplicates}><input type="hidden" name="do" value="apart" /><input type="hidden" name="dup" value={x.dup} /><input type="hidden" name="keep" value={x.keep} /><button className="text-[12.5px] text-muted hover:underline">They are different</button></form>
                 </div>
               </li>
             ))}
