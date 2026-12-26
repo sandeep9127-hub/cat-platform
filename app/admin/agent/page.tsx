@@ -75,7 +75,7 @@ async function resolveDuplicates(form: FormData) {
     const dismissed = await dismissRepeats(scan.candidates, who);
     msg = `Merged ${merged} fact sheet${merged === 1 ? "" : "s"} and removed ${dismissed} repeated suggestion${dismissed === 1 ? "" : "s"}. You can undo this below.`;
   } else if (what === "merge" && one) {
-    msg = (await applyMerges([one], who)) ? "Merged. The old link now opens the sheet that was kept." : "Not merged: one of the two has changed. Check again.";
+    msg = (await applyMerges([one], who, false)) ? "Merged. The old link now opens the sheet that was kept." : "Not merged: one of the two has changed. Check again.";
   } else if (what === "apart" && one) {
     await keepApart([pairKey(one.dup, one.keep)]);
     msg = "Noted: these are different programmes and won't be suggested again.";

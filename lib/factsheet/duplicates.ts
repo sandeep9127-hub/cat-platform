@@ -155,6 +155,22 @@ export async function keepApart(keys: string[]): Promise<void> {
 
 const handMade = (s: Pick<SheetLite, "edited_by_human" | "provenance">) => !!s.edited_by_human || s.provenance === "contributed";
 
+const COMMON = new Set("the and for of in to by on with under from programme program project scheme mission initiative india state national community based system".split(" "));
+const words = (t: string) => new Set(t.normalize("NFKC").toLowerCase().split(/[^\p{L}\p{M}\p{N}]+/u).filter((w) => w.length > 2 && !COMMON.has(w)));
+
+/**
+ * May the agent merge these without a person? The AI's word alone is not enough, because it reads
+ * text from the web: the names must overlap and the states must agree. Anything a person edited or
+ * contributed is never folded away, and never swallows another sheet, without a person.
+ */
+export function mayAutoMerge(dup: Pick<SheetLite, "title" | "state_code" | "edited_by_human" | "provenance">, keep: Pick<SheetLite, "title" | "state_code" | "provenance">): boolean {
+  if (handMade(dup) || keep.provenance === "contributed") return false;
+  if ((dup.state_code ?? "") !== (keep.state_code ?? "")) return false;
+  const a = words(dup.title), b = words(keep.title);
+  const shared = [...a].filter((w) => b.has(w)).length;
+  return shared >= 2 && shared / Math.min(a.size, b.size) >= 0.5;
+}
+
 /** Best sheet first: live, then worked on by a person, then photos, sources, confidence, age. */
 export function byQuality(a: SheetLite, b: SheetLite): number {
   const pub = (s: SheetLite) => (s.status === "published" ? 1 : 0);
@@ -166,13 +182,14 @@ export function byQuality(a: SheetLite, b: SheetLite): number {
  * Fold `dup` into `keep`. Nothing is deleted: the duplicate keeps its text with status
  * 'merged' and its old link redirects. Returns null if either sheet has since changed.
  */
-export async function mergeSheet(dup: string, keep: string): Promise<{ was: string; repointed: string[] } | null> {
+export async function mergeSheet(dup: string, keep: string, auto = true): Promise<{ was: string; repointed: string[] } | null> {
   if (dup === keep) return null;
   return db.transaction(async (tx) => {
     const rows = ((await tx.execute(sql`
-      SELECT slug, status FROM "cat".solution_factsheets WHERE slug IN (${dup}, ${keep}) ORDER BY slug FOR UPDATE`)) as unknown as R<{ slug: string; status: string }>).rows;
+      SELECT slug, status, title, state_code, edited_by_human, provenance FROM "cat".solution_factsheets WHERE slug IN (${dup}, ${keep}) ORDER BY slug FOR UPDATE`)) as unknown as R<Pick<SheetLite, "slug" | "status" | "title" | "state_code" | "edited_by_human" | "provenance">>).rows;
     const d = rows.find((r) => r.slug === dup), k = rows.find((r) => r.slug === keep);
     if (!d || !k || !["published", "flagged"].includes(d.status) || !["published", "flagged"].includes(k.status)) return null;
+    if (auto && !mayAutoMerge(d, k)) return null; // checked on the locked rows: a person may have edited it since the scan
     if (d.status === "published" && k.status !== "published") return null; // never hide a live sheet behind a hidden one
     await tx.execute(sql`UPDATE "cat".solution_factsheets SET status = 'merged', merged_into = ${keep}, updated_at = now() WHERE slug = ${dup}`);
     // Older duplicates that pointed at this one must follow it, or their links would break.
@@ -222,7 +239,7 @@ export function planMerges(groups: { keys: string[]; confidence: number; why: st
     for (let i = 0; i < 10 && out.get(keep.slug)?.sure; i++) keep = by.get(out.get(keep.slug)!.keep)!;
     for (const d of members.slice(1)) {
       if (d.slug === keep.slug || out.has(d.slug) || apart.has(pairKey(d.slug, keep.slug))) continue;
-      out.set(d.slug, { dup: d.slug, dupTitle: d.title, keep: keep.slug, keepTitle: keep.title, confidence: g.confidence, why: g.why, sure: g.confidence >= SURE && !handMade(d) });
+      out.set(d.slug, { dup: d.slug, dupTitle: d.title, keep: keep.slug, keepTitle: keep.title, confidence: g.confidence, why: g.why, sure: g.confidence >= SURE && mayAutoMerge(d, keep) });
     }
   }
   return [...out.values()];
@@ -257,20 +274,21 @@ export async function lastScan(): Promise<Scan | null> {
   const scan = await readSetting<Scan | null>("dup_scan", null);
   if (!scan) return null;
   const [sheets, cands, apart] = await Promise.all([liveSheets(), waitingCandidates(), keptApart()]);
-  const s = new Set(sheets.map((x) => x.slug)), c = new Set(cands.map((x) => x.id));
+  const s = new Map(sheets.map((x) => [x.slug, x])), c = new Set(cands.map((x) => x.id));
   return {
     at: scan.at,
-    sheets: scan.sheets.filter((x) => s.has(x.dup) && s.has(x.keep) && !apart.has(pairKey(x.dup, x.keep))),
+    sheets: scan.sheets.filter((x) => s.has(x.dup) && s.has(x.keep) && !apart.has(pairKey(x.dup, x.keep)))
+      .map((x) => ({ ...x, sure: x.sure && mayAutoMerge(s.get(x.dup)!, s.get(x.keep)!) })),
     candidates: scan.candidates.filter((x) => c.has(x.id) && !apart.has(`c:${x.id}`)),
   };
 }
 
 const AGENT: Who = { id: null, email: "agent (duplicates)" };
 
-export async function applyMerges(list: SheetRepeat[], who: Who = AGENT): Promise<number> {
+export async function applyMerges(list: SheetRepeat[], who: Who = AGENT, auto = true): Promise<number> {
   let n = 0;
   for (const x of list) {
-    const r = await mergeSheet(x.dup, x.keep);
+    const r = await mergeSheet(x.dup, x.keep, auto);
     if (!r) continue;
     n++;
     await writeAudit({ actorUserId: who.id, actorEmail: who.email, action: "agent.factsheet.merged", entityType: "solution_factsheet", entityId: x.dup,

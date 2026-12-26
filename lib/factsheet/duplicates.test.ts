@@ -1,10 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { byQuality, pairKey, planMerges, toMatches, type SheetLite } from "./duplicates";
+import { byQuality, mayAutoMerge, pairKey, planMerges, toMatches, type SheetLite } from "./duplicates";
 import { orgNameKey, siteKey, checksFor, type Sub } from "@/lib/admin/submissions";
 
 const sheet = (slug: string, x: Partial<SheetLite> = {}): SheetLite => ({
-  slug, title: slug, status: "published", state_code: null, district: null, lead_organisation: null, one_liner: null,
+  slug, title: `Kasdol Seed Revival ${slug}`, status: "published", state_code: null, district: null, lead_organisation: null, one_liner: null,
   provenance: "auto_discovered", edited_by_human: false, citations: 1, images: 0, confidence: 0.8, created_at: "2026-06-01", ...x });
 const g = (keys: string[], confidence = 0.97) => ({ keys, confidence, why: "same" });
 
@@ -30,6 +30,13 @@ test("overlapping groups never fold into a sheet that is itself folded", () => {
 });
 test("hand-edited sheets outrank better-sourced automatic ones", () => {
   assert.ok(byQuality(sheet("a", { edited_by_human: true }), sheet("b", { citations: 20 })) < 0);
+});
+test("the AI's word alone never merges: names and states must agree, contributed sheets never absorb", () => {
+  const s = (title: string, x: Partial<SheetLite> = {}) => sheet("x", { title, ...x });
+  assert.ok(mayAutoMerge(s("Odisha Shree Anna Abhiyan (Odisha Millets Mission)"), s("Odisha Millets Mission (OMM)")));
+  assert.ok(!mayAutoMerge(s("Crop Residue Fund"), s("Odisha Millets Mission (OMM)")));
+  assert.ok(!mayAutoMerge(s("MKSP Seed Revival", { state_code: "ML" }), s("MKSP Seed Revival")));
+  assert.ok(!mayAutoMerge(s("Kasdol Seed Revival"), s("Kasdol Seed Revival", { provenance: "contributed" })));
 });
 test("answers with numbers that don't exist are ignored; the surest match wins", () => {
   const p = (key: string) => ({ key, title: key });
