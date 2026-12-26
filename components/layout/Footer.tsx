@@ -74,6 +74,7 @@ export function Footer() {
           links={[
             { href: "/about", label: "About CAT" },
             { href: "/contact", label: "Contact" },
+            { href: "/admin", label: "Team login", prefetch: false },
           ]}
         />
       </div>
@@ -85,7 +86,6 @@ export function Footer() {
           <span aria-hidden className="text-line">·</span>
           <Link href="/privacy" className="hover:text-teal transition-colors py-2">Privacy</Link>
           <Link href="/terms" className="hover:text-teal transition-colors py-2">Terms</Link>
-          <Link href="/admin" className="hover:text-teal transition-colors py-2">Admin</Link>
         </p>
       </div>
 
@@ -101,7 +101,7 @@ function FooterCol({
 }: {
   title: string;
   Icon?: LucideIcon;
-  links: { href: string; label: string }[];
+  links: { href: string; label: string; prefetch?: false }[];
   external?: { href: string; label: string }[];
 }) {
   return (
@@ -117,6 +117,7 @@ function FooterCol({
           <li key={l.href}>
             <Link
               href={l.href}
+              prefetch={l.prefetch}
               className="footer-link relative inline-flex items-center min-h-10 lg:min-h-0 text-[14px] text-ink-soft hover:text-teal transition-colors"
             >
               {l.label}
