@@ -7,14 +7,14 @@ export type AgentConfig = {
   threshold: number;
   /** At most this many items per rolling 24 hours, across everything. */
   dailyCap: number;
-  scopes: { candidates: boolean; submissions: boolean; factsheets: boolean };
+  scopes: { candidates: boolean; submissions: boolean; factsheets: boolean; duplicates: boolean };
 };
 
 export const DEFAULT_CONFIG: AgentConfig = {
   enabled: false,
   threshold: 0.9,
   dailyCap: 20,
-  scopes: { candidates: true, submissions: true, factsheets: true },
+  scopes: { candidates: true, submissions: true, factsheets: true, duplicates: true },
 };
 
 let ready = false;

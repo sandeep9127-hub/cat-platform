@@ -136,7 +136,7 @@ export function slugify(s: string): string {
 
 type GenResult =
   | { ok: true; sheet: FactSheet; status: string; costUsd: number }
-  | { ok: false; reason: string; costUsd?: number };
+  | { ok: false; reason: string; costUsd?: number; duplicateOf?: { slug: string; title: string; status: string } };
 
 /**
  * Pull the fact-sheet object out of model text. With web search the reply can
@@ -196,9 +196,23 @@ async function searchAndExtract(
 
 export async function generateFactSheet(
   query: string,
-  opts: { runId?: string | null } = {},
+  opts: { runId?: string | null; about?: string | null; allowDuplicate?: boolean } = {},
 ): Promise<GenResult> {
   if (!claudeEnabled()) return { ok: false, reason: "ANTHROPIC_API_KEY not set" };
+
+  // Before paying for research: does this programme already have a sheet?
+  // If the check itself fails, nothing is created.
+  const already = (d: { slug: string; title: string; status: string }, costUsd?: number): GenResult =>
+    ({ ok: false, reason: `Already on the Hub as "${d.title}"`, duplicateOf: d, costUsd });
+  if (!opts.allowDuplicate) {
+    try {
+      const { existingSheetFor } = await import("@/lib/factsheet/duplicates");
+      const d = await existingSheetFor({ title: query, about: opts.about });
+      if (d) return already(d);
+    } catch (e) {
+      return { ok: false, reason: `Could not check for duplicates: ${(e as Error).message}`.slice(0, 180) };
+    }
+  }
 
   let text: string;
   let callCost = 0;
@@ -288,6 +302,22 @@ export async function generateFactSheet(
     source_url: safeHttpUrl(raw.source_url),
     confidence,
   };
+
+  // And again with the researched name: a vague query can turn out to be a known
+  // programme, and several people may be generating at once.
+  if (!opts.allowDuplicate) {
+    try {
+      const same = (await db.execute(sql`SELECT slug, title, status FROM "cat".solution_factsheets
+        WHERE slug = ${sheet.slug} AND status IN ('published', 'flagged')`)) as unknown as { rows: { slug: string; title: string; status: string }[] };
+      const { existingSheetFor } = await import("@/lib/factsheet/duplicates");
+      const d = same.rows[0] ?? (await existingSheetFor({
+        title: sheet.title, org: sheet.lead_organisation, place: [sheet.district, sheet.state_code].filter(Boolean).join(", "), about: sheet.one_liner,
+      }));
+      if (d) return already(d, callCost);
+    } catch (e) {
+      return { ok: false, reason: `Could not check for duplicates: ${(e as Error).message}`.slice(0, 180), costUsd: callCost };
+    }
+  }
 
   // Confidence gate: auto-publish only when well-sourced; otherwise flag.
   const wellSourced =

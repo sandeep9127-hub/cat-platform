@@ -41,6 +41,7 @@ export type AiTask =
   | "visualize"
   | "factsheet"
   | "discovery"
+  | "dedupe"
   | "draft_writer"
   | "chunk_context"
   | "version_diff"
@@ -94,6 +95,8 @@ const DEFAULTS: Record<AiTask, TaskConfig> = {
   // Drafts test-set questions from library passages (scripts/build-eval-set.ts); editors review them.
   eval_build: { model: MODELS.haiku, effort: "low", maxTokens: 4000, pool: "ingestion", maxWebSearches: 0, thinking: "off" },
   discovery: { model: MODELS.sonnet, effort: "medium", maxTokens: 16000, pool: "ingestion", maxWebSearches: 8 },
+  // "Is this the same programme?" across names, places and organisations (lib/factsheet/duplicates.ts).
+  dedupe: { model: MODELS.sonnet, effort: "medium", maxTokens: 16000, pool: "ingestion", maxWebSearches: 0 },
   draft_writer: { model: MODELS.sonnet, effort: "medium", maxTokens: 16000, pool: "ingestion", maxWebSearches: 0 },
 
   // Document ingestion.

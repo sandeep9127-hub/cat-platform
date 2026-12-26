@@ -52,9 +52,21 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export type Check = { level: "ok" | "warn" | "block"; label: string; detail?: string };
 
+/** A name reduced to its letters and digits, without a bracketed short form, so "SEVA  MANDIR" and "Seva Mandir (SM)" match. */
+export function orgNameKey(name: string): string {
+  const flat = (v: string) => v.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{M}\p{N}]/gu, "");
+  return flat(name.replace(/[([].*?[)\]]/g, " ")) || flat(name);
+}
+/** "site:host" for an organisation's own website, or null. */
+export function siteKey(website: string | null | undefined): string | null {
+  const site = cleanWebsite(website);
+  return site ? `site:${new URL(site).hostname.toLowerCase().replace(/^www\./, "")}` : null;
+}
+
+/** Name and website keys of every organisation already in the directory. */
 export async function knownOrgNames(): Promise<Set<string>> {
-  const r = await db.execute(sql`SELECT lower(name) AS n FROM "cat".directory_orgs`);
-  return new Set((r as unknown as { rows: { n: string }[] }).rows.map((x) => x.n));
+  const r = await db.execute(sql`SELECT name, website FROM "cat".directory_orgs`);
+  return new Set((r as unknown as { rows: { name: string; website: string | null }[] }).rows.flatMap((x) => [orgNameKey(x.name), siteKey(x.website)].filter((k): k is string => !!k)));
 }
 
 /** The checks a reviewer would otherwise do by eye. "block" and "warn" both need an explicit approve-anyway tick. */
@@ -78,7 +90,8 @@ export function checksFor(s: Sub, known: Set<string>): Check[] {
   else out.push({ level: "ok", label: "Domains are from the standard list" });
 
   if (s.contact_email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(s.contact_email)) out.push({ level: "warn", label: "Contact email looks wrong", detail: s.contact_email });
-  if (!s.target_org_id && s.name && known.has(s.name.trim().toLowerCase())) out.push({ level: "block", label: "An organisation with this name already exists", detail: "Reject as a duplicate, or approve anyway if it is a different body." });
+  if (!s.target_org_id && s.name && known.has(orgNameKey(s.name))) out.push({ level: "block", label: "An organisation with this name already exists", detail: "Reject as a duplicate, or approve anyway if it is a different body." });
+  else if (!s.target_org_id && known.has(siteKey(s.website) ?? "")) out.push({ level: "warn", label: "Another organisation already uses this website", detail: "It may be the same body under another name." });
   return out;
 }
 

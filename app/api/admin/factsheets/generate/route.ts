@@ -13,15 +13,15 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
 
-  const { query } = (await req.json().catch(() => ({}))) as { query?: string };
+  const { query, allowDuplicate } = (await req.json().catch(() => ({}))) as { query?: string; allowDuplicate?: boolean };
   if (!query || !query.trim()) {
     return NextResponse.json({ error: "Programme name required" }, { status: 400 });
   }
 
-  const result = await generateFactSheet(query.trim());
+  const result = await generateFactSheet(query.trim(), { allowDuplicate: allowDuplicate === true });
 
   if (!result.ok) {
-    return NextResponse.json({ ok: false, reason: result.reason }, { status: 200 });
+    return NextResponse.json({ ok: false, reason: result.reason, duplicateOf: result.duplicateOf ?? null }, { status: 200 });
   }
 
   await writeAudit({

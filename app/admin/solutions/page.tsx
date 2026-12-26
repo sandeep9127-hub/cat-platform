@@ -29,6 +29,14 @@ async function approve(formData: FormData) {
   const v = sub.verification;
   // A weak or contradicted check needs the reviewer's explicit "approve anyway" tick.
   if (isWeak(v) && formData.get("anyway") !== "on") redirect(`/admin/solutions?id=${id}&error=confirm`);
+  // Already on the Atlas? Say so before publishing a second sheet for it. A failed check doesn't hold up a person's decision.
+  if (formData.get("different") !== "on") {
+    const p = sub.payload;
+    const { existingSheetFor } = await import("@/lib/factsheet/duplicates");
+    const dup = await existingSheetFor({ title: p.title, org: p.leadOrganisation, place: [p.district, p.stateCode].filter(Boolean).join(", "), about: p.oneLiner })
+      .catch((e) => { console.error("[solutions] duplicate check", (e as Error).message); return null; });
+    if (dup) redirect(`/admin/solutions?id=${id}&error=duplicate&dup=${encodeURIComponent(dup.slug)}`);
+  }
   const { slug } = await publishSolutionSubmission(sub, a.email);
   await writeAudit({ actorUserId: a.id, actorEmail: a.email, action: "solution.approved", entityType: "solution_submission", entityId: id, meta: { slug, confidence: v?.confidence ?? null } });
   revalidatePath("/admin/solutions");
@@ -66,7 +74,7 @@ const stateName = (c: string) => STATE_OPTIONS.find((s) => s.code === c)?.name ?
 const STATUS_DOT = { supported: "bg-teal", contradicted: "bg-red-alert", not_found: "bg-amber-deep" } as const;
 const STATUS_TEXT = { supported: "Supported", contradicted: "Contradicted", not_found: "Not found" } as const;
 
-export default async function SolutionsAdminPage({ searchParams }: { searchParams: Promise<{ id?: string; ok?: string; error?: string; tab?: string }> }) {
+export default async function SolutionsAdminPage({ searchParams }: { searchParams: Promise<{ id?: string; ok?: string; error?: string; tab?: string; dup?: string }> }) {
   const sp = await searchParams;
   const tab = sp.tab === "done" ? "all" : "pending";
   const rows = await listSolutionSubmissions(tab);
@@ -80,6 +88,11 @@ export default async function SolutionsAdminPage({ searchParams }: { searchParam
       <h1 className="font-sans font-semibold text-[26px] tracking-[-0.02em] text-ink">Solutions</h1>
       <p className="text-[14px] text-muted mt-1">Solutions people have added to the Atlas, with a check of their claims against the sources they gave.</p>
       {sp.ok && <p role="status" className="mt-4 rounded-lg border border-teal/30 bg-teal/5 px-4 py-2.5 text-[14px]">Approved and published.</p>}
+      {sp.error === "duplicate" && sp.dup && (
+        <p role="alert" className="mt-4 rounded-lg border border-red-300 bg-red-50 px-4 py-2.5 text-[14px] text-red-800">
+          Not published: this looks like a programme that already has a fact sheet (<Link className="underline" href={`/admin/factsheets/${encodeURIComponent(sp.dup)}/edit`}>open it</Link>). If it is a different one, tick the box and approve again.
+        </p>
+      )}
       {sp.error === "confirm" && <p role="alert" className="mt-4 rounded-lg border border-red-300 bg-red-50 px-4 py-2.5 text-[14px] text-red-800">The check found problems. Tick “approve anyway” if you have looked at the evidence and want to publish.</p>}
 
       <div className="mt-5 flex gap-4 text-[14px]">
@@ -186,6 +199,9 @@ export default async function SolutionsAdminPage({ searchParams }: { searchParam
                   <input type="hidden" name="id" value={sel.id} />
                   {isWeak(v ?? null) && (
                     <label className="flex items-start gap-2 text-[13.5px]"><input type="checkbox" name="anyway" className="mt-1" /> The check found problems or has not finished. Approve anyway.</label>
+                  )}
+                  {sp.error === "duplicate" && (
+                    <label className="flex items-start gap-2 text-[13.5px]"><input type="checkbox" name="different" className="mt-1" /> This is a different programme. Publish it as well.</label>
                   )}
                   <button className="rounded-lg bg-teal px-4 py-2.5 text-white text-[14.5px] font-medium">Approve and publish</button>
                 </form>

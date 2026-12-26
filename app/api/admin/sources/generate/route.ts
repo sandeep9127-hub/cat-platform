@@ -33,6 +33,9 @@ export async function POST(req: Request) {
     return NextResponse.redirect(new URL("/admin/sources?gen=error", req.url), 303);
   }
 
+  if (!result.ok && result.duplicateOf) {
+    return NextResponse.redirect(new URL(`/admin/sources?gen=duplicate&slug=${encodeURIComponent(result.duplicateOf.slug)}`, req.url), 303);
+  }
   if (!result.ok) {
     return NextResponse.redirect(new URL("/admin/sources?gen=norows", req.url), 303);
   }

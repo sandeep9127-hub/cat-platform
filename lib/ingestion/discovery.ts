@@ -1,6 +1,7 @@
 import { db, schema } from "@/lib/db";
 import { startRun } from "@/lib/ingestion/run";
 import { claudeEnabled, claudeMessage } from "@/lib/ai/claude";
+import { REPEAT, candidateProgramme, liveSheets, matchKnown, sheetProgramme, waitingCandidates, type Match } from "@/lib/factsheet/duplicates";
 
 const ALLOWED_DOMAINS = [
   "gov.in",
@@ -51,9 +52,17 @@ export async function runDiscovery(
     const themes = await db.select().from(schema.themes);
     const themeList = themes.map((t) => `${t.slug} (${t.name})`).join(", ");
 
+    // What the Hub already has or is already waiting: named in the prompt, then checked again on the way in.
+    const [sheets, waiting] = await Promise.all([liveSheets(), waitingCandidates()]);
+    const known = [...sheets.map(sheetProgramme), ...waiting.map(candidateProgramme)];
+    const knownTitles = [...new Set(known.map((k) => k.title))].map((t) => `- ${t}`).join("\n");
+
     const userPrompt = `Search for credible food-systems programmes in India that the platform has not yet documented this edition. Vary the theme focus across runs.
 
 Themes for context: ${themeList}.
+
+ALREADY COVERED. Do not propose any of these again, under this or any other name:
+${knownTitles}
 
 Return only the JSON array of candidates per the instructions.`;
 
@@ -84,9 +93,22 @@ Return only the JSON array of candidates per the instructions.`;
       return await run.finish("partial");
     }
 
-    for (const c of candidates) {
+    const list = candidates as Record<string, unknown>[];
+    let repeats: Match[] = [];
+    try {
+      repeats = await matchKnown(
+        list.map((c, i) => ({ key: `new-${i}`, title: String(c.title ?? ""), org: c.lead_organisation ? String(c.lead_organisation) : null, place: c.state_name ? String(c.state_name) : null, about: String(c.summary ?? "") })),
+        known,
+      );
+    } catch (e) {
+      // Keep the finds; the agent's clean-up and the check before a sheet is made still catch repeats.
+      run.addError(`Duplicate check failed: ${(e as Error).message}`);
+    }
+    const repeated = new Set(repeats.filter((m) => m.confidence >= REPEAT).map((m) => m.key));
+
+    for (const [i, cand] of list.entries()) {
       run.incrementProcessed();
-      const cand = c as Record<string, unknown>;
+      if (repeated.has(`new-${i}`)) continue;
       try {
         await db.insert(schema.discoveryCandidates).values({
           proposedTitle: String(cand.title ?? "").slice(0, 200),

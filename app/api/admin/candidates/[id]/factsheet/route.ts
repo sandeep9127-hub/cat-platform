@@ -37,14 +37,23 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     .join(" ")
     .trim();
 
+  const force = (await req.formData().catch(() => null))?.get("force") === "1";
   let result;
   try {
-    result = await generateFactSheet(query);
+    result = await generateFactSheet(query, { about: cand.proposedSummary, allowDuplicate: force });
   } catch (e) {
     console.error("[candidate->factsheet] generation failed:", (e as Error).message);
     return NextResponse.redirect(new URL("/admin/candidates?gen=error", req.url), 303);
   }
 
+  if (!result.ok && result.duplicateOf) {
+    const d = result.duplicateOf;
+    await db
+      .update(schema.discoveryCandidates)
+      .set({ status: "dismissed", triagedAt: new Date(), dismissalReason: `duplicate:${d.slug}` })
+      .where(eq(schema.discoveryCandidates.id, id));
+    return NextResponse.redirect(new URL(`/admin/candidates?gen=duplicate&slug=${d.slug}`, req.url), 303);
+  }
   if (!result.ok) {
     return NextResponse.redirect(new URL("/admin/candidates?gen=norows", req.url), 303);
   }

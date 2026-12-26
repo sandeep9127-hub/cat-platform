@@ -7,9 +7,9 @@ export function FactSheetGenerator() {
   const router = useRouter();
   const [q, setQ] = useState("");
   const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
+  const [msg, setMsg] = useState<{ kind: "ok" | "err"; text: string; dup?: string } | null>(null);
 
-  async function generate() {
+  async function generate(allowDuplicate = false) {
     if (!q.trim()) return;
     setBusy(true);
     setMsg({ kind: "ok", text: `Researching “${q}” across trusted sources, extracting and verifying — this takes ~30-60s…` });
@@ -17,7 +17,7 @@ export function FactSheetGenerator() {
       const res = await fetch("/api/admin/factsheets/generate", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ query: q.trim() }),
+        body: JSON.stringify({ query: q.trim(), allowDuplicate }),
       });
       const data = await res.json();
       if (data.ok) {
@@ -27,6 +27,8 @@ export function FactSheetGenerator() {
         });
         setQ("");
         router.refresh();
+      } else if (data.duplicateOf) {
+        setMsg({ kind: "err", text: `${data.reason}. Nothing was created.`, dup: data.duplicateOf.slug });
       } else {
         setMsg({ kind: "err", text: data.reason || "Could not verify this programme from the allow-listed sources." });
       }
@@ -49,7 +51,7 @@ export function FactSheetGenerator() {
           className="flex-1 px-3 py-2.5 rounded-card border border-line bg-paper text-[14px] text-ink"
         />
         <button
-          onClick={generate}
+          onClick={() => generate()}
           disabled={busy}
           className="px-4 py-2.5 rounded-card bg-deep-teal text-paper font-mono text-[11px] uppercase tracking-[0.12em] hover:bg-teal transition-colors disabled:opacity-60 whitespace-nowrap"
         >
@@ -61,7 +63,14 @@ export function FactSheetGenerator() {
         auto-publish; weak ones are flagged. Every fact carries a citation.
       </p>
       {msg && (
-        <p className={`text-[12.5px] leading-[1.5] ${msg.kind === "err" ? "text-red-alert" : "text-ink-soft"}`}>{msg.text}</p>
+        <p className={`text-[12.5px] leading-[1.5] ${msg.kind === "err" ? "text-red-alert" : "text-ink-soft"}`}>{msg.text}
+          {msg.dup && !busy && (
+            <>
+              {" "}<a href={`/admin/factsheets/${msg.dup}/edit`} className="underline">Open it</a>
+              {" · "}<button type="button" onClick={() => generate(true)} className="underline">It is a different programme, create it</button>
+            </>
+          )}
+        </p>
       )}
     </div>
   );

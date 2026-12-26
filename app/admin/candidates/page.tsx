@@ -40,6 +40,15 @@ function Banner({ gen, slug }: { gen?: string; slug?: string }) {
         </>
       ),
     },
+    duplicate: {
+      tone: "warn",
+      text: (
+        <>
+          Nothing was created: this programme already has a fact sheet
+          {slug ? <> (<Link href={`/admin/factsheets/${slug}/edit`} className="underline">open it</Link>)</> : null}. The suggestion was removed from the queue.
+        </>
+      ),
+    },
     norows: { tone: "warn", text: "Could not build a fact sheet: no usable cited sources were found for this programme." },
     error: { tone: "err", text: "Generation failed. Please try again." },
     notfound: { tone: "err", text: "That candidate no longer exists." },
@@ -208,6 +217,7 @@ export default async function AdminCandidates({
                     )}
                     {hasDupe && (
                       <form action={`/api/admin/candidates/${c.id}/factsheet`} method="post">
+                        <input type="hidden" name="force" value="1" />
                         <GenerateButton className="font-mono text-[11px] uppercase tracking-[0.12em] text-muted border border-line hover:border-deep-teal hover:text-deep-teal px-3 py-2 rounded-card transition-colors">
                           Generate anyway
                         </GenerateButton>

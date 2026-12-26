@@ -208,6 +208,11 @@ export default async function AdminSourcesPage({
               Fact sheet generated but <strong>flagged for review</strong> (below the confidence bar). Review and publish it
               on the <a href="/admin/factsheets" className="text-deep-teal underline">Fact sheets</a> page.
             </>
+          ) : gen === "duplicate" ? (
+            <>
+              Nothing was created: this programme <strong>already has a fact sheet</strong>
+              {genSlug ? <> (<a href={`/admin/factsheets/${genSlug}/edit`} className="text-deep-teal underline">open it</a>)</> : null}.
+            </>
           ) : gen === "norows" ? (
             "The engine could not produce a credible, sourced fact sheet for that input. Try a clearer programme name."
           ) : gen === "noquery" ? (
